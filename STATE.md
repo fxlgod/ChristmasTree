@@ -1,6 +1,17 @@
 # 项目状态与交接 · 2026-12-14
 
-## 公网部署交接 · 2026-12-14
+## 当前接手状态（2026-12-14，优先于下方早期记录）
+
+- 正式前端仍为 <https://fxlgod.github.io/ChristmasTree/>，GitHub Pages 构建变量 `VITE_API_URL` 已切换至 `https://christmas-tree-network-check-4nx.pages.dev`。新部署主页 HTTP 200；生产 JS bundle 指向 Pages Functions，不含 workers.dev、localhost、127.0.0.1 或 file: 地址。
+- Pages Functions 的 `/api/*` 通过 `PRODUCTION_API` Service Binding 转发至原 Worker；Worker 和 D1 未更换。Pages `/api/time` 与 POST `/api/create` 已实际访问成功；通过 Service Binding 的 POST `/api/send` 无效令牌返回 403，确认 Siteverify 调用失败关闭。有效 Turnstile 挑战/令牌尚未由人工完成验证。
+- Cloudflare Dashboard 的正式 Worker Secret 列表已显示 `TURNSTILE_SECRET` 为 `secret_text`；其值未读取或暴露。生产 Widget 的公开 Site Key 与 Worker 配置匹配，允许 hostname 为 `fxlgod.github.io`。旧错误预览部署已删除；探针现行部署和正式 API Worker 保留。
+- 当前 Pages 已成功部署；最近一次 workflow dispatch 的 Worker job 因 `wrangler-action@v3` 装入 Wrangler 3.90.0、不支持 `deploy --message` 而失败。`.github/workflows/deploy.yml` 已固定 Wrangler 4.173.1，等待提交推送及 docs-only run 验证。该失败没有覆盖 Worker 或 D1。
+- 原本一棵本地验收树和留言已在用户确认后清理。当前另有一棵隔离 Turnstile 测试树，等待当前授权范围内的清理动作；不得触碰其他 D1 数据。原本地数据库和源码备份仍在 `backup-predeploy-20261214-153725`，未上传；远程 D1 备份仍在 gitignore 路径 `backup-cloud/`。
+- 用户报告 Pages 静态、GET、POST、Worker binding、D1 五项均在关闭代理的国内 4G 通过。当前 Turnstile 国内网络、手机真机、照片上传/删除、三款海报二维码、恢复码跨设备、发布后持久化仍未全部验收；不宣称完整验收。
+
+**下一步**：提交并推送当前文档及 Wrangler 版本修正，确认 Actions 成功；清理隔离测试树和本机临时 Secret 文件；随后由用户在正式页面完成一次有效 Turnstile 挑战，并继续剩余公网业务验收。
+
+## 早期部署记录（已由上方当前接手状态更新）
 
 从 E:\ChristmasTree 原项目直接部署，没有重写业务代码。原目录没有 Git 仓库或历史记录；新建公开仓库 [fxlgod/ChristmasTree](https://github.com/fxlgod/ChristmasTree)，首个提交 `47f3c06`。公开清单排除数据库、备份、缓存、截图和压缩包。源码与本地数据库在部署前另存于 `backup-predeploy-20261214-153725`。
 
@@ -57,3 +68,17 @@ node security-test.mjs 仅使用 127.0.0.1 的 8994–8998 端口，node securit
 获得公网发布授权后，先在独立免费测试环境用手机扫码完成一次跨设备全流程验证，再邀请朋友。
 
 
+
+## 2026-12-14 · Pages Functions / Turnstile 接力
+
+当前新增独立 Pages Functions 探针 `https://christmas-tree-network-check-4nx.pages.dev/`，API `/api/*` 经 Service Binding 转发到原 Worker，绑定生产 D1 的接口只读。用户报告国内 4G 下静态、GET、POST、Worker、D1 五项通过；本机浏览器也确认修正后的公开 Site Key 能加载 Turnstile 组件。Turnstile 真实挑战和 Siteverify 尚未验收。
+
+一次探针配置错误曾把测试 widget Secret 放入公开页面；公开页面已更正并重新部署，但需用户在 Edge Cloudflare Dashboard 轮换测试 widget Secret。正式 Worker 尚缺 `TURNSTILE_SECRET`（只读检查 `secret list` 返回空）；用户需要交互式写入本机 `.tools\turnstile-secret.tmp` 内容，不要将密钥发入聊天。完成后验证国内真实挑战/服务器校验，再更新仓库变量 `VITE_API_URL` 指向 Pages 探针并验证原 GitHub Pages 地址及业务流程。当前正式前端仍直连 workers.dev。
+
+## 2026-12-14 · Turnstile 密钥交接补充
+
+已在 Edge Cloudflare 控制台核对生产 Widget Site Key 与 `wrangler.toml` 一致，主机名只有 `fxlgod.github.io`；Worker Secret Store 仍为空。测试 Widget 轮换按钮已展开，等待用户本人点击/确认。四个旧测试 Pages 预览地址仍 HTTP 200，且包含错误配置的 Site Key，必须删除。Wrangler Pages deployment list 此次网络失败，未删除。产品策略阻止启动 PowerShell GUI；用户需自行执行 CLI secret put 并粘贴本地临时密钥，确认 Worker secret 列表存在后方能验收 Siteverify。剩余工作：旋转测试 Secret、删除旧预览、设置生产 Worker Secret、由真实隔离操作触发 challenge 验证、清理本地临时文件、切换 GitHub `VITE_API_URL`、实际公网业务验收与国内网络复测。
+
+## User update · 2026-12-14
+
+用户报告已成功轮换探针测试 Widget Secret，但没有保存新值。该测试 Widget 只用于客户端加载，不需要把它的新 Secret 配入任何服务；不要再次轮换。仍需用户先离开可能显示该 Secret 的结果页，之后再由助手接管 Cloudflare 控制台并继续删除错误旧部署、配置正式 Worker Secret 与 Siteverify。

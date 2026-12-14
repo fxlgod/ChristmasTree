@@ -1,6 +1,14 @@
 # 圣诞不失约 · 免费公网部署
 
-## 当前部署记录 · 2026-12-14
+## 当前正式入口（2026-12-14）
+
+- 网站：<https://fxlgod.github.io/ChristmasTree/>。API 请求由 GitHub 仓库变量 `VITE_API_URL` 指向 <https://christmas-tree-network-check-4nx.pages.dev>，Pages Functions 再通过 Service Binding `PRODUCTION_API` 调用原有 `christmas-eve-production-api` Worker。前端不再直接调用 workers.dev。
+- Pages `/api/time`、创建隔离树和 Worker binding POST 已从公网验证；`Origin: https://fxlgod.github.io` 的 CORS 响应正确。无效 Turnstile token 经服务端 Siteverify 后返回 403，Worker Secret 列表确认存在；有效挑战令牌尚未通过人工交互验证。
+- Cloudflare Pages 的四个错误旧预览部署已删除，正确的正式 Pages deployment 保留。D1 绑定未更改，正式库没有迁入本地私人数据；不运行会重建库的初始化步骤。
+- GitHub Pages workflow 最近一次 Pages job 成功。Worker job 暴露了 Wrangler 3.90.0 不支持 `--message` 的配置问题；workflow 已固定 Wrangler 4.173.1，待下一次 push 验证。Workers Free、Pages Free、D1 Free、Turnstile Free；未开通付款方式或付费升级。
+- 目前只完成基础连接和小规模隔离 API 验证，不代表全部功能验收。国内网络和手机端后续测试状态见 [ACCEPTANCE.md](ACCEPTANCE.md)。
+
+## 早期部署流水记录（状态以“当前正式入口”为准）
 
 - 独立公开源码仓库：[fxlgod/ChristmasTree](https://github.com/fxlgod/ChristmasTree)。原项目没有 Git 历史；发布历史从提交 `47f3c06` 开始。本机数据库、备份、缓存、截图和 zip 均在忽略清单中，没有推送。
 - Cloudflare Worker：`christmas-eve-production-api`，地址 <https://christmas-eve-production-api.christmas-eve.workers.dev>。首次部署版本 `6880dc3e-9381-452f-8790-1a2f0692bb3f`。GET `/api/time` 已由公网返回 HTTP 200。
@@ -93,3 +101,20 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 云端备份使用项目内命令：`& .\.tools\node_modules\.bin\wrangler.cmd d1 export christmas-eve-production --remote --output="E:\ChristmasTree\backup-cloud\d1-时间戳.sql"`。在空临时 SQLite 中检查 `integrity_check` 和表/记录数；SQL 含私人留言明文，应限制本机访问并保持忽略。恢复优先导入全新隔离 D1，核对记录与外键，再单独决定是否切换 Worker 绑定；不要对正式库执行破坏性覆盖。
 
 
+
+## Pages Functions 国内网络探针 · 2026-12-14
+
+- 独立探针项目保存在 `E:\ChristmasTreeConnectivityCheck`，Cloudflare Pages：<https://christmas-tree-network-check-4nx.pages.dev/>。通过 Service Binding `PRODUCTION_API` 原样代理 `/api/*` 至现有 `christmas-eve-production-api`；D1 仅执行只读树数查询，不写入业务表。
+- 用户报告关闭代理、国内普通 4G 访问时，静态页面、Pages Functions GET/POST、Service Binding、D1 只读均成功。当前修正后的页面由本机公网浏览器确认上述五项正常；真实 Turnstile 组件已用控制台核对的公开 Site Key 成功加载。未完成 Turnstile 人工挑战/服务器验证的国内网络验收。
+- 曾误将测试 widget Secret 配入探针前端；已立即改为正确公开 Site Key 并重新部署。旧部署子域可能仍可访问，必须在 Turnstile Dashboard 轮换该测试 widget Secret。生产 Worker 的 `TURNSTILE_SECRET` 尚未配置；正式 Worker `secret list` 当前为空，真实服务器校验请求失败关闭。
+- GitHub 仓库变量 `VITE_API_URL` 仍为原 workers.dev 地址，正式网站尚未切换。完成两项密钥操作及国内 Turnstile 测试后，方可切换并验证前端代理链路。
+- 2026-12-14 续查：正式 GitHub Pages 来源 `https://fxlgod.github.io` 通过探针 `/api/time` 收到 Worker HTTP 200，CORS 允许源精确为该 HTTPS 源；OPTIONS 预检允许 GET/POST/OPTIONS 与 Authorization/Content-Type。`/api/worker` Service Binding 检查 200，`/api/d1` 只读检查 200。当前 Pages HTML 为 HTTP 200，含正确公开 Site Key，未见 localhost、127.0.0.1 或 file: 地址。此轮为当前自动化网络，不代表国内网络复验。
+
+## Turnstile 密钥处置补充 · 2026-12-14
+
+- Cloudflare 控制台核对：正式 Widget `christmas-eve-production` Site Key 与 `wrangler.toml` 的 `TURNSTILE_SITE_KEY` 完全一致，允许主机名为 `fxlgod.github.io`。生产 Worker `secret list` 仍为空，所以无法证明 Secret 与 Widget 匹配；服务端 Siteverify 尚未完成。
+- 探针 Widget `ChristmasTree Pages connectivity probe` 允许 `christmas-tree-network-check-4nx.pages.dev`。其控制台“旋转密钥”按钮已打开并显示在 Edge 页面，未点击；密钥变更必须由用户本人完成。
+- 公网检查到旧预览 `8d01399f`、`82d8aab9`、`b98d6649`、`40328712` 均 HTTP 200，页面 `siteKey` 与当前正确公开 Site Key 不同。由于旧构建包含错误配置，按泄露部署处理，待在 Pages 控制台删除。Wrangler deployment-list 因网络 `fetch failed` 未返回，未删除任何部署。
+- PowerShell GUI 启动请求被本机产品策略拒绝；没有通过其他启动方式绕过。`.tools\turnstile-secret.tmp` 仍存在（仅核验存在，不读取内容）。
+
+- 用户报告已轮换测试 Widget Secret但未保存新值；因探针只测客户端加载，不需要配置这个 Secret，也不要再次轮换。需要先关闭/离开可能显示新值的页面，再检查 Dashboard 状态。

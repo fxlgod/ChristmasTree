@@ -1,5 +1,12 @@
 # 版本更新
 
+## 2026-12-14 · Pages Functions API 切换
+
+- GitHub Pages 的 `VITE_API_URL` 改为 Cloudflare Pages Functions 入口；请求通过 Service Binding 转至既有 Worker，正式网址、Worker、D1 和解锁时间保持不变。
+- 配置生产 Worker `TURNSTILE_SECRET`（Cloudflare Secret Store 类型为 secret_text）；有效挑战令牌尚待实际人工交互验证。错误的旧 Pages 预览部署已删除；隔离测试树待清理。
+- workflow 固定 Wrangler 4.173.1，以匹配 `deploy --message` 参数。最新 Pages 发布成功；下一次推送需验证修复后的 workflow 全绿。
+- 验证 Pages API GET 与 POST、原站 CORS、真实无效令牌被服务端拒绝、前端 bundle 不含 workers.dev/本地地址。未完成完整功能验收和国内切换后复测。
+
 ## 公网交互验收进展 · 2026-12-14
 
 - Cloudflare Wrangler 与 GitHub CLI 登录已确认；Cloudflare Dashboard 显示 Workers Free 活跃且未绑定付款方式，没有执行升级。
@@ -49,3 +56,17 @@
 
 创建、邀请、留言、定时开信、举报、导出与本地备份。原验收记录见 ACCEPTANCE.md 下半部分。
 
+
+## Pages Functions 国内网络探针进度 · 2026-12-14
+
+- 新建独立 Pages 项目 `christmas-tree-network-check`，通过 Service Binding 代理至原 Worker，D1 接口为只读。用户报告国内 4G 下静态、GET、POST、Worker 代理、D1 五项均成功。
+- 纠正探针 Turnstile Site Key 与 Cloudflare 控制台值不一致的问题，重新部署后本机确认 Turnstile 组件加载成功。旧部署曾包含误填的测试 Secret，需用户轮换该测试 widget Secret；正式 Worker Secret 也尚未设置。
+- 正式网站入口和 GitHub Actions 变量暂未更改；等待用户完成安全密钥步骤并进行国内 Turnstile 验证后再切换。
+
+## Turnstile 密钥处置核验 · 2026-12-14
+
+- 核对正式 Cloudflare Widget Site Key 与 Worker 配置一致；主机名限制仍为 `fxlgod.github.io`，正式 Worker Secret 尚未配置。
+- 测试 Widget 轮换密钥控件已在 Edge 打开，待用户本人确认；旧测试部署仍公开可访问，需删除。
+- Wrangler Pages 部署列表因网络错误未取回；PowerShell GUI 启动被本机产品策略阻止。没有设置密钥、删除部署或切换正式 API 变量。
+
+- 用户报告探针测试 Widget Secret 已轮换、未保存新值。探针不需配置此 Secret；后续不再轮换，继续处理生产 Worker Secret 与旧部署清理。

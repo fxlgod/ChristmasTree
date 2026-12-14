@@ -1,5 +1,13 @@
 # 圣诞不失约 · 本地验收报告
 
+## 正式公网入口更新 · 2026-12-14
+
+- 正式地址仍是 <https://fxlgod.github.io/ChristmasTree/>；发布构建的 API URL 已切换到 Pages Functions `https://christmas-tree-network-check-4nx.pages.dev`，其 `/api/*` 经 Service Binding 调用现有 Worker。主页 HTTP 200，bundle 检查确认不含 workers.dev、localhost、127.0.0.1 或 file: 地址。
+- 公网 Pages `/api/time` 返回 200 且 CORS 精确允许 GitHub Pages 来源。Pages 的 POST `/api/create` 成功；隔离测试的 `/api/send` 无效令牌返回 403（失败关闭），证明真实 Siteverify 请求路径已接通。Cloudflare Secret Store 已列出正式 `TURNSTILE_SECRET`。**有效 token 的完整成功挑战仍未通过**。
+- 用户此前报告关闭代理后，国内普通 4G 下静态网页、Pages Functions GET/POST、Service Binding、D1 只读均通过。当前 API 切换后的国内业务、Turnstile challenge、手机真机均未复测。
+- 一棵旧隔离验收树已在用户确认后清理；当前的隔离 Turnstile 测试树待清理。正式 D1 业务表和其他用户数据未清空；本地私人数据仍只在 E 盘并由备份保护。
+- 真实用户完整验收待做：创建树与跨会话同步、留言及有效 Turnstile、五场景与 DIY、照片上传/显示/删除、30 礼物与推荐语、三款海报二维码、主人恢复码与权限、解锁前私信保密、防刷、更新后持久化、数据库备份恢复、手机与电脑视图。未验证项目均不计通过。
+
 ## 公网验收 · 2026-12-14
 
 这是公网验收进行中的证据记录。已通过场景与未通过/未验证项分开列明；缺少的安全密钥和未覆盖项未计为通过。
@@ -104,3 +112,24 @@ Windows、Node 24.19.0。V2 最终构建通过 TypeScript 和 Vite。原有 luci
 - 审核由基础规则、用户举报、树主处理组成。地址限流会影响共用出口的朋友。当前轮询拉取所有挂件元数据，适合小规模邀请。备份须主动运行。
 
 
+
+## Pages Functions 与 Turnstile 连通性补充 · 2026-12-14
+
+- 用户报告国内普通 4G 关闭代理后，探针静态页面、Pages Functions GET（641 ms）、POST（609 ms）、Service Binding 到现有 Worker（477 ms）、D1 只读（567 ms）通过。这些耗时为用户在其网络实测并报告。
+- 修正测试 widget 的公开 Site Key 后，本机公网浏览器测得页面及 Functions、Worker、D1 正常，Turnstile 真实脚本与组件可加载（约 5.3 s）。此项不等同于挑战完成或服务器 Siteverify 成功；国内网络的 Turnstile 尚待用户复验。
+- 测试 widget Secret 曾误入旧的公开部署；页面已更正，旧部署可能仍可按版本子域访问，因此须轮换测试 widget Secret。生产 Worker `TURNSTILE_SECRET` 当前为空，真实服务器校验未通过/未验收。
+- 正式 GitHub Pages 入口尚未切换，仓库 `VITE_API_URL` 仍是 workers.dev。不得把 API 代理切换记录为完成，直到密钥配置、Turnstile 验证及切换后真实访问都经验证。
+
+## Pages 代理与 CORS 检查 · 2026-12-14
+
+- 探针的 `/api/time` 通过 Pages Function 与 Service Binding 调用生产 Worker 返回 HTTP 200。携带 `Origin: https://fxlgod.github.io` 时响应 CORS 允许该准确源；OPTIONS 预检 200，允许 GET、POST、OPTIONS 和 Authorization/Content-Type。
+- `/api/worker` 与 D1 只读探针分别返回 200。公网 HTML 含修正后的公开 Turnstile Site Key，未发现 localhost、127.0.0.1、file: 开发地址。以上本机公网验证不替代国内网络复验；正式 GitHub Pages API 变量仍未切换。
+
+## Turnstile 密钥处置核验 · 2026-12-14
+
+- Cloudflare Dashboard 中生产 Widget `christmas-eve-production` 的公开 Site Key 匹配 `wrangler.toml`，且允许主机名为 `fxlgod.github.io`。正式 Worker `wrangler secret list` 为 `[]`，Secret 未设置，不能确认后台密钥与生产 Widget 的 Secret 匹配，也不能宣称服务端验证通过。
+- 测试 Widget 已在 Cloudflare Dashboard 打开“旋转密钥”控件，等待用户本人完成凭证轮换。
+- 四个旧探针部署 `8d01399f`、`82d8aab9`、`b98d6649`、`40328712` 当前仍可 HTTP 200 访问，HTML Site Key 与正确公开 Site Key 不一致；应清理。Wrangler 本次无法取得部署列表（网络 fetch 失败），未执行删除。
+- PowerShell GUI 受本机产品策略阻止启动；密钥将由用户在本机交互式 Wrangler 提示输入。此次仅检查临时文件存在，未读取其内容。
+
+- 用户报告测试 Widget Secret 已轮换，未保存新值；探针不需要该 Secret，后续不得重复轮换。Dashboard 状态等待安全返回 Widget 列表后核实。
