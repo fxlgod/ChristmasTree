@@ -8,7 +8,7 @@
 |---|---|
 |公开代码仓库|`https://github.com/fxlgod/ChristmasTree`，远程分支 `main`。当前检查发布清单未包含数据库、用户祝福、备份、缓存、临时工具或本地照片。|
 |本地备份|部署前源码和 `data/` 四个 SQLite 文件保存在 `backup-predeploy-20261214-153725`。原始用户数据未迁移或删除。|
-|D1 云端备份|`backup-cloud/d1-precleanup-20261214.sql` 已导出。载入临时 SQLite 后 `integrity_check=ok`，记录计数与远端查询吻合。该文件包含测试祝福明文，已添加到 `.gitignore`，禁止上传。尚未演练恢复到新 D1。|
+|D1 云端备份|`backup-cloud/d1-precleanup-20261214.sql` 已导出。载入临时 SQLite 后 `integrity_check=ok`，记录计数与远端查询吻合；远端 D1 大小 106,496 bytes。本轮只读计数查询读取 5 行、写入 0 行。该 SQL 含测试祝福明文，已由 `.gitignore` 排除，禁止上传。尚未演练恢复到新 D1。|
 |Cloudflare D1|`christmas-eve-production` 按 `schema.sql` 建表，APAC。公网验收期间仅有 1 棵隔离测试树、1 封测试祝福，未含本地数据；等待用户确认后清理。|
 |Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `/api/time` 返回 HTTP 200，解锁时刻为北京时间 2026-12-24 20:00。|
 |GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。公网首页已在浏览器实际打开、捕获截图；页面标题、创建入口、五个场景选项、倒计时及树画面可见。|

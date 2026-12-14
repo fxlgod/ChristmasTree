@@ -4,7 +4,7 @@
 
 - 独立公开源码仓库：[fxlgod/ChristmasTree](https://github.com/fxlgod/ChristmasTree)。原项目没有 Git 历史；发布历史从提交 `47f3c06` 开始。本机数据库、备份、缓存、截图和 zip 均在忽略清单中，没有推送。
 - Cloudflare Worker：`christmas-eve-production-api`，地址 <https://christmas-eve-production-api.christmas-eve.workers.dev>。首次部署版本 `6880dc3e-9381-452f-8790-1a2f0692bb3f`。GET `/api/time` 已由公网返回 HTTP 200。
-- 正式 D1：`christmas-eve-production`，APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`。已按 `schema.sql` 建立八张业务表和索引，没有迁入本地数据。当前留有一棵隔离验收树和一封测试祝福，待用户确认后清理。
+- 正式 D1：`christmas-eve-production`，APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`。已按 `schema.sql` 建立八张业务表和索引，没有迁入本地数据。当前留有一棵隔离验收树和一封测试祝福，待用户确认后清理。远端报告数据库大小为 106,496 bytes；本轮 D1 只读计数查询读取 5 行、写入 0 行。账户每日总行读写及 Worker 请求量未在仪表盘核实。
 - D1 远程 SQL 导出已保存至被 `.gitignore` 排除的 `backup-cloud/d1-precleanup-20261214.sql`；导入临时 SQLite 后 `integrity_check=ok`，记录数与远程查询一致（1 tree、1 wish）。导出包含测试祝福明文，按敏感备份管理，绝不可推送。
 - Turnstile：已创建 Managed widget，仅允许 `fxlgod.github.io`，公开 Site Key 在 `wrangler.toml`。服务端 Secret 尚待用户在本机交互式执行 `wrangler secret put TURNSTILE_SECRET` 写入 Worker Secret Store；完成前，要求额外验证的留言会失败关闭，真实挑战及服务端验证未验收。
 - GitHub Pages：已公开运行 <https://fxlgod.github.io/ChristmasTree/>，仓库设为 GitHub Actions 发布源并强制 HTTPS。Actions run `49247113714` 于 2026-12-14 成功；公网首页已用浏览器打开，标题、五个场景选项、倒计时和树画面均正常。
