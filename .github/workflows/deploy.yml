@@ -20,12 +20,30 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Detect Worker source changes
+        id: worker-changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          if [[ "$EVENT_NAME" != "push" || "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE_SHA" "$CURRENT_SHA" -- worker.mjs wrangler.toml package.json package-lock.json schema.sql; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Worker source and configuration are unchanged; skipping Worker deployment."
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: cloudflare/wrangler-action@v3
+        if: steps.worker-changes.outputs.deploy == 'true'
         id: deploy
         continue-on-error: true
         with:
@@ -33,6 +51,7 @@ jobs:
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --message ci-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify active Worker deployment
+        if: steps.worker-changes.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
