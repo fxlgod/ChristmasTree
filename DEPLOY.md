@@ -10,7 +10,8 @@
 - 本机 `.tools` 中的 `turnstile-secret.tmp` 与 `turnstile-sitekey.tmp` 已由文件资源管理器移至回收站；未读取文件内容。
 - 用户报告正式站已通过关闭代理后的业务测试，手机流量基本正常，但不同 Wi-Fi 网络有明显连接差异。前端增加 6 秒单次请求超时；安全只读请求最多 3 次尝试，写入不自动重放。创建树用稳定 request ID 做同请求幂等；重复祝福沿用 Worker 的冷却与内容去重。
 - 网络异常时，客户端分别探测 GitHub Pages、Pages API 和 Turnstile 脚本并显示耗时与错误；提示可切换手机移动数据。慢请求不会叠加首页轮询，失败时保留表单/编辑器状态。没有改数据库结构或新增付费服务。
-- 已通过 `npm run build`、`npm test`、`npm run test:network`。网络故障注入全部在本地隔离服务执行，不对公网进行压力测试。部署后需核对 Actions 成功及正式 URL 的首页/API。
+- 已通过 `npm run build`、`npm test`、`npm run test:network`。网络故障注入全部在本地隔离服务执行，不对公网进行压力测试；每次部署后都核对 Actions 与正式 URL 的首页/API。
+- 当前网络容错版本 commit `57709eb` / Actions run `49308812756` 已部署成功；Worker active deployment 验证、正式首页、前端 bundle 和 Pages API GET 均通过。发布后没有生产写入或 D1 迁移。
 - 网络容错的自动化验证使用的是本地故障注入；不同校园/家庭 Wi-Fi 的实际连通性仍须由用户按网络逐一体验，不能据此保证国内每个网络可达。完整功能验收状态见 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
 ## 早期部署流水记录（状态以“当前正式入口”为准）

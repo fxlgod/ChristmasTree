@@ -4,7 +4,8 @@
 
 - 用户报告关闭代理后正式网站已通过其实际业务测试；手机流量基本正常，部分 Wi-Fi 响应快，另一些 Wi-Fi 长时间无法连接。该信息为用户实测反馈；未获得具体 Wi-Fi、设备与逐项清单，不将未明确的项目拆分记为通过。
 - 本轮本机隔离故障注入验证 Pages 静态页、Pages API、Turnstile 三种连接失败能被分别指出，并提供移动数据建议；验证建树请求在服务端已写入但响应丢失后，表单仍保留且再次提交返回同一棵树；重复祝福未产生第二条数据。没有向公网制造故障或进行压力测试。
-- `npm run build`、`npm test`、`npm run test:network` 均通过。发布前的源码状态；公网重新部署和部署后的 API/首页状态待本轮验收。
+- `npm run build`、`npm test`、`npm run test:network` 均通过。故障注入在本地隔离服务执行，不是公网压测。
+- 发布 commit `57709eb` 的 GitHub Actions run `49308812756` 全绿（Pages 与 Worker 部署、Worker 活动版本校验均通过）。发布后正式首页、JS bundle 和 Pages `/api/time` 均 HTTP 200；bundle 确认包含网络诊断且无 `workers.dev`、`localhost`、`127.0.0.1`。发布后只读冒烟检查未新建生产数据或修改 D1。
 
 ## 正式公网入口更新 · 2026-12-14
 
