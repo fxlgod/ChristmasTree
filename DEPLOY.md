@@ -6,12 +6,12 @@
 - Cloudflare Worker：`christmas-eve-production-api`，地址 <https://christmas-eve-production-api.christmas-eve.workers.dev>。首次部署版本 `6880dc3e-9381-452f-8790-1a2f0692bb3f`。GET `/api/time` 已由公网返回 HTTP 200。
 - 正式 D1：`christmas-eve-production`，APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`。已按 `schema.sql` 建立八张业务表和索引。当前仅有 1 行 `spam_salt` 初始化数据，树、祝福、装扮和防刷账本均为 0 行；没有迁入本地数据。
 - Turnstile：已创建 Managed widget，仅允许 `fxlgod.github.io`，公开 Site Key 在 `wrangler.toml`。服务端 Secret 尚待通过 `wrangler secret put TURNSTILE_SECRET` 写入 Worker Secret Store；完成前，要求额外验证的留言会失败关闭。
-- GitHub Pages：仓库已设为 GitHub Actions 发布源，HTTPS 强制开启，前端 API 变量已设为 Worker 地址。初次 Pages Actions 运行尚未完成。
+- GitHub Pages：已公开运行 <https://fxlgod.github.io/ChristmasTree/>，仓库设为 GitHub Actions 发布源并强制 HTTPS。Actions run `49247113714` 于 2026-12-14 成功；公网首页已用浏览器打开，标题、五个场景选项、倒计时和树画面均正常。
 - Actions Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 关闭；待添加仅有 Workers Scripts Edit、D1 Edit、Account Settings Read 权限的 Cloudflare API Token 后再开启。Token 只存为 GitHub Repository Secret `CLOUDFLARE_API_TOKEN`。`CLOUDFLARE_ACCOUNT_ID` 存在仓库变量中。
 - 没有开通付费套餐、绑定付款方式或修改账单设置。部署过程中没有执行付费升级。Cloudflare 免费计划的实际账号账单页面尚未独立核对。
-- 正式公网交互验收、截图和云端备份将在上述两个凭证步骤完成、Pages 首次发布后记录。中国大陆普通网络和手机真机目前未验证。
+- 完整正式公网交互验收和云端备份尚未完成。由于服务端 Turnstile Secret 尚未配置，不应邀请同学进行正式留言；真实建树、跨会话、照片/海报、主人恢复和安全边界均未在生产站验证。中国大陆普通网络和手机真机目前未验证。
 
-正式网页预期地址：<https://fxlgod.github.io/ChristmasTree/>。只有 GitHub Pages Actions 显示部署成功且实际打开验证后，才可将其作为已上线链接分享。
+正式首页链接：<https://fxlgod.github.io/ChristmasTree/>。可分享首页预览；完成 Turnstile 密钥配置和交互验收前，请勿将它描述为功能全部验收的正式服务。
 
 ## 免费额度与地区限制
 
@@ -48,6 +48,12 @@ npx wrangler d1 export christmas-eve-production --remote --output="E:\ChristmasT
 2. Worker 普通变量 TURNSTILE_SITE_KEY 填公开站点键。仅在 Worker 密钥存储中设置 TURNSTILE_SECRET，例如交互式 npx wrangler secret put TURNSTILE_SECRET。不要写入代码、构建变量、日志或仓库。未配置时高风险提交返回 503。
 3. 前端仅在收到挑战时加载[显式渲染脚本](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)。具有 CSP 的静态托管需要允许 challenges.cloudflare.com 的脚本和框架。Worker 根据[服务端校验文档](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)检查 success、hostname、action、cdata 和重放。验证失败不放行。
 4. 公网仅从 Cloudflare 可信入口使用 CF-Connecting-IP，不在普通反代上直接信任客户端自报的同名头。观察验证率、429、428、503 和数据库消耗。不要在公网执行压测。新增数据库表和索引也占用免费额度。
+
+## 当前尚需人工完成的凭证
+
+1. 在 `E:\ChristmasTree` 的 PowerShell 执行 `npx wrangler secret put TURNSTILE_SECRET`，在提示符中粘贴 `.tools\turnstile-secret.tmp` 的本地内容。密钥只发往 Cloudflare CLI 提示，不要贴入聊天、命令参数、仓库或文档。成功后删除该临时密钥文件；随后用隔离数据确认 Turnstile challenge 由服务器真实校验。
+2. 若要让 GitHub Actions 自动部署 Worker，在 Cloudflare 创建最小权限 API Token（Account Settings Read、Workers Scripts Edit、D1 Edit），在仓库 Settings → Secrets and variables → Actions 添加 `CLOUDFLARE_API_TOKEN`。确认保存后，将仓库变量 `DEPLOY_CLOUDFLARE` 设为 `true` 并运行 workflow。不要把 Token 发给我或写入文件。
+3. 当前 Worker 已手工部署，API `GET /api/time` 公网实测 200；只有 Pages job 已通过 Actions 自动部署。以上步骤不触碰数据库内容。
 
 
 

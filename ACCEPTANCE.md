@@ -10,11 +10,12 @@
 |备份|项目源码压缩包和部署前 `data/` 完整复制保存在 E 盘 `backup-predeploy-20261214-153725`。原始数据库未删除、未迁移。|
 |Cloudflare D1|`christmas-eve-production` 已按 `schema.sql` 建表；查询证实 8 张业务表、1 行 `spam_salt`，树、祝福、装扮、防刷账本及黑名单均为 0 行。运行区域 APAC；远程命令返回正常。|
 |Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `GET https://christmas-eve-production-api.christmas-eve.workers.dev/api/time` 实际返回 HTTP 200 JSON，`open:false`，解锁时刻与北京时间 2026-12-24 20:00 一致。|
+|GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。真实公网首页 `https://fxlgod.github.io/ChristmasTree/` 在浏览器实际打开，标题、创建入口、五个场景选项、倒计时及树画面可见；仅首页视图已验收。|
 |Turnstile|真实 Managed widget 已创建，hostname 为 `fxlgod.github.io`，公开 Site Key 已配置。真实 Secret 尚未写入 Worker Secret Store；因此额外验证分支尚未上线验收，当前须失败关闭。|
-|GitHub Pages / Actions|Pages 发布源已设为 GitHub Actions、HTTPS 强制开启，API 变量已设置。首次构建部署仍待执行。Worker job 需 GitHub Secret `CLOUDFLARE_API_TOKEN`；当前 Actions 关闭且 `DEPLOY_CLOUDFLARE=false`。|
+|GitHub Pages / Actions|Pages 前端部署成功。Worker job 由 `DEPLOY_CLOUDFLARE=false` 跳过；需 GitHub Secret `CLOUDFLARE_API_TOKEN` 才能自动部署 Worker。|
 |国内网络与移动真机|未验证。当前操作机启用了 FlClash，公网请求不能代表大陆普通无代理网络。Cloudflare 官方免费 Turnstile 不提供中国境内服务；相关可用性风险见 DEPLOY.md。|
 
-仍未完成的公网验收：真实网站首页、建树与删除隔离测试树、跨浏览器发送与同步、DIY/五场景/照片/30礼物/海报二维码、主人恢复权限、开信时限与导出权限、真实 Turnstile、防刷边界、手机与桌面截图、D1 备份及更新后持久化。禁止把此表中的部分部署状态宣传为完整上线。
+仍未完成的公网验收：建树与清理隔离测试树、跨浏览器发送与同步、DIY/五场景操作/照片/30礼物/海报二维码、主人恢复权限、开信时限与导出权限、真实 Turnstile、防刷边界、手机实机与国内普通网络、D1 云端备份及更新后持久化。不能把部分部署状态宣传为完整功能验收。
 
 ## V2.1 防刷专项
 

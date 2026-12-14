@@ -5,7 +5,8 @@
 - 新建独立公开 GitHub 仓库，按 `.gitignore` 排除本地数据库、备份、截图、缓存及压缩包；加入 GitHub Pages / Cloudflare Workers Actions 工作流。
 - 创建干净 Cloudflare D1 生产库并应用 V2.1 schema；创建仅允许 `fxlgod.github.io` 的真实 Managed Turnstile widget；部署 `christmas-eve-production-api` Worker。
 - 本地预览提示仅在开发构建显示，防止 `127.0.0.1` 文案进入生产静态资源。
-- 没有迁移本地树或祝福，没有付费升级。真实 Turnstile Secret、GitHub Actions Worker Token、Pages 首次部署和完整公网验收仍待完成；详见 DEPLOY.md、STATE.md 和 ACCEPTANCE.md。
+- GitHub Pages Actions run `49247113714` 成功，公网首页现可访问 `https://fxlgod.github.io/ChristmasTree/` 并已浏览器实测；Worker `GET /api/time` 公网返回 200。
+- 没有迁移本地树或祝福，没有付费升级。真实 Turnstile Secret、GitHub Actions Worker Token 和完整公网验收仍待完成；详见 DEPLOY.md、STATE.md 和 ACCEPTANCE.md。
 
 ## V2.1 · 2026-12-14 · 留言防刷
 
