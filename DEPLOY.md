@@ -4,14 +4,15 @@
 
 - 独立公开源码仓库：[fxlgod/ChristmasTree](https://github.com/fxlgod/ChristmasTree)。原项目没有 Git 历史；发布历史从提交 `47f3c06` 开始。本机数据库、备份、缓存、截图和 zip 均在忽略清单中，没有推送。
 - Cloudflare Worker：`christmas-eve-production-api`，地址 <https://christmas-eve-production-api.christmas-eve.workers.dev>。首次部署版本 `6880dc3e-9381-452f-8790-1a2f0692bb3f`。GET `/api/time` 已由公网返回 HTTP 200。
-- 正式 D1：`christmas-eve-production`，APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`。已按 `schema.sql` 建立八张业务表和索引。当前仅有 1 行 `spam_salt` 初始化数据，树、祝福、装扮和防刷账本均为 0 行；没有迁入本地数据。
-- Turnstile：已创建 Managed widget，仅允许 `fxlgod.github.io`，公开 Site Key 在 `wrangler.toml`。服务端 Secret 尚待通过 `wrangler secret put TURNSTILE_SECRET` 写入 Worker Secret Store；完成前，要求额外验证的留言会失败关闭。
+- 正式 D1：`christmas-eve-production`，APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`。已按 `schema.sql` 建立八张业务表和索引，没有迁入本地数据。当前留有一棵隔离验收树和一封测试祝福，待用户确认后清理。
+- D1 远程 SQL 导出已保存至被 `.gitignore` 排除的 `backup-cloud/d1-precleanup-20261214.sql`；导入临时 SQLite 后 `integrity_check=ok`，记录数与远程查询一致（1 tree、1 wish）。导出包含测试祝福明文，按敏感备份管理，绝不可推送。
+- Turnstile：已创建 Managed widget，仅允许 `fxlgod.github.io`，公开 Site Key 在 `wrangler.toml`。服务端 Secret 尚待用户在本机交互式执行 `wrangler secret put TURNSTILE_SECRET` 写入 Worker Secret Store；完成前，要求额外验证的留言会失败关闭，真实挑战及服务端验证未验收。
 - GitHub Pages：已公开运行 <https://fxlgod.github.io/ChristmasTree/>，仓库设为 GitHub Actions 发布源并强制 HTTPS。Actions run `49247113714` 于 2026-12-14 成功；公网首页已用浏览器打开，标题、五个场景选项、倒计时和树画面均正常。
-- Actions Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 关闭；待添加仅有 Workers Scripts Edit、D1 Edit、Account Settings Read 权限的 Cloudflare API Token 后再开启。Token 只存为 GitHub Repository Secret `CLOUDFLARE_API_TOKEN`。`CLOUDFLARE_ACCOUNT_ID` 存在仓库变量中。
-- 没有开通付费套餐、绑定付款方式或修改账单设置。部署过程中没有执行付费升级。Cloudflare 免费计划的实际账号账单页面尚未独立核对。
-- 完整正式公网交互验收和云端备份尚未完成。由于服务端 Turnstile Secret 尚未配置，不应邀请同学进行正式留言；真实建树、跨会话、照片/海报、主人恢复和安全边界均未在生产站验证。中国大陆普通网络和手机真机目前未验证。
+- Actions Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 关闭；GitHub 仓库还没有 `CLOUDFLARE_API_TOKEN` Secret。启用前须使用最小权限 Token，并确认 GitHub 仓库 Secret 已保存。`CLOUDFLARE_ACCOUNT_ID` 与 `VITE_API_URL` 已存为仓库变量。
+- Cloudflare Dashboard 显示 Workers Free 活跃、未记录付款方式；没有执行付费升级。费用页中 Spectrum 面板显示“没有数据”，该面板不代表账户所有用量为零。Workers/D1 实际用量尚无完整仪表盘核对。
+- 公网已验收首页、建树/分享、隔离访客读树与留言、跨会话同步、五种首页场景选择、DIY 编辑器打开、30 种礼物目录及推荐语可见、树主人/访客的未解锁密封提示。照片实际上传删除、三款公网海报二维码、主人恢复、直接 API 私信保密、防刷/真实 Turnstile、发布更新后持久化尚未完成。中国大陆普通网络和手机真机未验证。
 
-正式首页链接：<https://fxlgod.github.io/ChristmasTree/>。可分享首页预览；完成 Turnstile 密钥配置和交互验收前，请勿将它描述为功能全部验收的正式服务。
+正式首页链接：<https://fxlgod.github.io/ChristmasTree/>。公网首页与部分核心交互已实际运行；完成 Turnstile 密钥配置和剩余验收前，请勿将其描述为完全验收。
 
 ## 免费额度与地区限制
 
@@ -32,7 +33,7 @@ Cloudflare 官方说明其全球网络在中国大陆以外节点提供服务，
 
 ~~~powershell
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-npx wrangler d1 export christmas-eve-production --remote --output="E:\ChristmasTree\backup-cloud\d1-$stamp.sql"
+& .\.tools\node_modules\.bin\wrangler.cmd d1 export christmas-eve-production --remote --output="E:\ChristmasTree\backup-cloud\d1-$stamp.sql"
 ~~~
 
 恢复时不要覆盖正在使用的正式库。创建一个新的空 D1，将 SQL 导入新库并核对完整性、表数和记录数；确认后再单独更新 Worker 的 D1 绑定并部署。保留原库，直到切换后验收通过。
@@ -45,13 +46,13 @@ npx wrangler d1 export christmas-eve-production --remote --output="E:\ChristmasT
 先部署幂等 schema.sql，再升级 Worker 与前端。旧前端需刷新后才能携带访客标识。配置见 worker.mjs 中的 rules。不可将本机用的数字图片验证码当作公网方案。
 
 1. 未来经授权发布时，使用 [Turnstile 免费计划](https://developers.cloudflare.com/turnstile/plans/)，仅允许实际 Pages 主机名。SITE 保持为准确的 HTTPS 前端源。
-2. Worker 普通变量 TURNSTILE_SITE_KEY 填公开站点键。仅在 Worker 密钥存储中设置 TURNSTILE_SECRET，例如交互式 npx wrangler secret put TURNSTILE_SECRET。不要写入代码、构建变量、日志或仓库。未配置时高风险提交返回 503。
+2. Worker 普通变量 TURNSTILE_SITE_KEY 填公开站点键。仅在 Worker 密钥存储中设置 TURNSTILE_SECRET，例如在项目 PowerShell 交互执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`。不要写入代码、构建变量、日志或仓库。未配置时高风险提交返回 503。
 3. 前端仅在收到挑战时加载[显式渲染脚本](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)。具有 CSP 的静态托管需要允许 challenges.cloudflare.com 的脚本和框架。Worker 根据[服务端校验文档](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)检查 success、hostname、action、cdata 和重放。验证失败不放行。
 4. 公网仅从 Cloudflare 可信入口使用 CF-Connecting-IP，不在普通反代上直接信任客户端自报的同名头。观察验证率、429、428、503 和数据库消耗。不要在公网执行压测。新增数据库表和索引也占用免费额度。
 
 ## 当前尚需人工完成的凭证
 
-1. 在 `E:\ChristmasTree` 的 PowerShell 执行 `npx wrangler secret put TURNSTILE_SECRET`，在提示符中粘贴 `.tools\turnstile-secret.tmp` 的本地内容。密钥只发往 Cloudflare CLI 提示，不要贴入聊天、命令参数、仓库或文档。成功后删除该临时密钥文件；随后用隔离数据确认 Turnstile challenge 由服务器真实校验。
+1. 在 `E:\ChristmasTree` 的 PowerShell 执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`，在提示符中粘贴 `.tools\turnstile-secret.tmp` 的本地内容。密钥只发往 Cloudflare CLI 提示，不要贴入聊天、命令参数、仓库或文档。成功后删除该临时密钥文件；随后用隔离数据确认 Turnstile challenge 由服务器真实校验。
 2. 若要让 GitHub Actions 自动部署 Worker，在 Cloudflare 创建最小权限 API Token（Account Settings Read、Workers Scripts Edit、D1 Edit），在仓库 Settings → Secrets and variables → Actions 添加 `CLOUDFLARE_API_TOKEN`。确认保存后，将仓库变量 `DEPLOY_CLOUDFLARE` 设为 `true` 并运行 workflow。不要把 Token 发给我或写入文件。
 3. 当前 Worker 已手工部署，API `GET /api/time` 公网实测 200；只有 Pages job 已通过 Actions 自动部署。以上步骤不触碰数据库内容。
 
@@ -68,31 +69,25 @@ npx wrangler d1 export christmas-eve-production --remote --output="E:\ChristmasT
 
 
 
-本次没有创建云资源、登录云账号、推送代码或发布。以下步骤仅用于未来获准上线时，全部使用专门的新项目。正式可用性取决于届时免费额度和访问地区网络。
+以下为现有生产环境的维护步骤。Worker、D1、Pages 及仓库均为独立项目；不要用初始化 SQL 覆盖正式 D1。
 
 ## 后端
 
-1. 参考 [Cloudflare D1 入门](https://developers.cloudflare.com/d1/get-started/)，在免费账号内使用 Wrangler 登录。在本目录运行 npx wrangler d1 create christmas-eve。若重名，选择全新名称并同步修改配置和后续命令。
-2. 复制 wrangler.example.toml 为 wrangler.toml。填写新库 ID，保持绑定名 DB。SITE 必须是前端的精确源，例如 https://your-account.github.io，不加路径或尾斜杠。使用独立、可信的 Pages 账号或源，同一源的其他网页可以访问浏览器本地凭证。
-3. 核对目标为新库后执行 npx wrangler d1 execute christmas-eve --remote --file=schema.sql。执行 npx wrangler deploy，记录返回的 HTTPS workers.dev 地址。在浏览器打开该地址下的 /api/time，应有服务端时间、解锁时间和开信状态。
-4. Worker 只提供 API。前端请求通过 Authorization 传递恢复凭证，禁止记录请求标头和正文。CORS 限定 SITE，管理操作仍独立验证权限。D1 按新库初始化，不要把本地私人测试数据打包。
+1. 在 `E:\ChristmasTree` 使用项目内 Wrangler 执行 `& .\.tools\node_modules\.bin\wrangler.cmd deploy`。登录凭据留在 Wrangler 用户配置；不要重建 D1。
+2. 修改数据库 schema 时先导出正式库到项目忽略的 `backup-cloud/`，演练迁移，再运行明确的远程 migration 命令。普通发布不运行初始化数据脚本，不清空或覆盖正式库。
+3. 更新 `VITE_API_URL` 仓库变量仅在 Worker 地址改变时进行。Pages 从 `main` 自动构建并发布；Worker workflow 仅在 `DEPLOY_CLOUDFLARE=true` 且已配置 `CLOUDFLARE_API_TOKEN` 时运行。
+4. `TURNSTILE_SECRET` 必须经交互式 `wrangler secret put` 写入 Worker Secret Store；不要写入源码、构建变量、日志、命令行参数或仓库。CORS、主人授权与开信时限由 Worker 实施，不要将 D1 查询结果或私人正文写到日志。
 
 ## 前端
 
-使用 [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) 免费公开仓库和 github.io 二级路径。只发布 dist 内容，切勿上传 data、缓存、截图、配置、私钥或数据库。可按 [Vite 静态部署](https://vite.dev/guide/static-deploy.html#github-pages) 设置 Pages 工作流，或把构建产物单独放在全新公开仓库根目录，添加空 .nojekyll 并选择从该分支根目录发布。
+现有 GitHub Pages 使用免费公开仓库 `fxlgod/ChristmasTree` 的 Actions 工作流及 github.io 二级路径。只发布 `dist` 内容；切勿上传 `data/`、`backup-cloud/`、`backup-predeploy-*/`、`output/`、`.tools/`、本地数据库、截图或私钥。
 
-~~~powershell
-$env:VITE_API_URL="https://你的新服务.你的子域.workers.dev"
-npm run build
-Remove-Item Env:VITE_API_URL
-~~~
-
-变量不带尾斜杠。Vite 使用相对资源路径，公开链接用 ?tree= 标识树，不依赖路由重写。不要用带云端配置的 dist 继续本地测试，清除变量后重新构建。对外邀请前，用自己的两台设备建树、扫码、留言、恢复身份，确认非主人不能读信，观察限流和数据库指标。不要在正式库改时间。
+路径使用 `/ChristmasTree/` 前缀，API 变量不带尾斜杠，分享链接用 `?tree=`，不依赖路由重写。每次推送前检查提交文件清单，确认没有本地数据或 `.tools`。不要在正式库改时间。
 
 ## 免费额度与恢复
 
 部署前核对 [Workers 价格](https://developers.cloudflare.com/workers/platform/pricing/)、[D1 额度](https://developers.cloudflare.com/d1/platform/pricing/) 和 [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)。当前免费计划按天限制请求及数据库读写量。每棵前台打开的树每小时约 600 次刷新，另有跨域预检、用户操作和首页请求，树越大读取行越多。建议小范围使用，监控配额，不自动升级付费。公共流量增长时优先调整轮询并评估更强的反滥用和审核措施。
 
-云端备份使用 D1 自身恢复功能及 npx wrangler d1 export christmas-eve --remote --output=受保护目录/备份.sql。恢复优先导入全新隔离库并核对内容与外键，再决定是否切换绑定。不要将 SQL 导出交给本地 SQLite 二进制恢复命令。
+云端备份使用项目内命令：`& .\.tools\node_modules\.bin\wrangler.cmd d1 export christmas-eve-production --remote --output="E:\ChristmasTree\backup-cloud\d1-时间戳.sql"`。在空临时 SQLite 中检查 `integrity_check` 和表/记录数；SQL 含私人留言明文，应限制本机访问并保持忽略。恢复优先导入全新隔离 D1，核对记录与外键，再单独决定是否切换 Worker 绑定；不要对正式库执行破坏性覆盖。
 
 

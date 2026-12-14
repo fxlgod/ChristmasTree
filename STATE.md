@@ -5,13 +5,13 @@
 从 E:\ChristmasTree 原项目直接部署，没有重写业务代码。原目录没有 Git 仓库或历史记录；新建公开仓库 [fxlgod/ChristmasTree](https://github.com/fxlgod/ChristmasTree)，首个提交 `47f3c06`。公开清单排除数据库、备份、缓存、截图和压缩包。源码与本地数据库在部署前另存于 `backup-predeploy-20261214-153725`。
 
 - Worker `christmas-eve-production-api` 已部署至 <https://christmas-eve-production-api.christmas-eve.workers.dev>，生产 D1 绑定 `DB`。`GET /api/time` 公网实测返回 200，解锁时间为 `2026-12-24T20:00:00+08:00`。
-- D1 `christmas-eve-production`（APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`）已应用 `schema.sql`。检查到全部 8 张业务表；`spam_salt=1`，其余正式表为空。创建和迁移均未导入本地记录。
-- Managed Turnstile widget 已创建，只允许 `fxlgod.github.io`。Site Key 在 `wrangler.toml`；Secret 尚未写入 Worker Secret Store，因为执行环境阻止了自动读取凭证文件并向 Cloudflare 传送。提交给同学访问前必须由用户在本机用 `wrangler secret put TURNSTILE_SECRET` 手动写入，不能把密钥发到聊天或仓库。
-- GitHub Pages Actions 发布源、HTTPS 与 `VITE_API_URL` 已配置；运行 `49247113714` 成功，公网首页 <https://fxlgod.github.io/ChristmasTree/> 已通过浏览器实际打开并确认首屏正常。Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 跳过；待用户自行建立限定权限的 `CLOUDFLARE_API_TOKEN` Repository Secret 后再启用。
-- Wrangler 安装在 E 盘项目 `.tools`；Cloudflare 凭据保存在 Wrangler 自身的用户配置中，使用 Node 进程临时代理变量连接，不改变系统代理。项目未自动升级或触碰账单设置。
-- 生产公网完整交互、数据备份恢复、真实 Turnstile、防刷和手机真机尚未验收。桌面首页仅已在浏览器实看，未保存截图文件。中国大陆普通网络与真机未验证。官方免费 Turnstile 不含中国境内服务，Cloudflare 全球网络在大陆可用性存在官方标注的跨境可靠性限制；见 [DEPLOY.md](DEPLOY.md)。
+- D1 `christmas-eve-production`（APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`）已应用 `schema.sql`。未导入本地记录。公网交互验收临时创建了 1 棵树和 1 封留言，等待确认清理；此前导出的 SQL 在 `backup-cloud/d1-precleanup-20261214.sql`，完整性检查通过，文件被 `.gitignore` 排除。
+- Managed Turnstile widget 已创建，只允许 `fxlgod.github.io`。Site Key 在 `wrangler.toml`；Secret 尚未写入 Worker Secret Store，因为安全机制阻止自动读取及传送本地凭证。用户需在本机用项目内 Wrangler `secret put TURNSTILE_SECRET` 交互式粘贴本地临时文件内容，不要把密钥发到聊天或仓库。
+- GitHub Pages Actions 发布源、HTTPS 与 `VITE_API_URL` 已配置；运行 `49247113714` 成功，公网首页 <https://fxlgod.github.io/ChristmasTree/> 已通过浏览器实际打开并确认首屏正常。Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 跳过；用户已确认由我创建最小权限 Cloudflare Token 并保存为 `CLOUDFLARE_API_TOKEN` Repository Secret，待 Edge 可用后执行。
+- Wrangler 安装在 E 盘项目 `.tools`；Cloudflare OAuth 登录现已恢复。Dashboard 显示 Workers Free 活跃且未记录付款方式；没有进行付费升级。连接 Cloudflare 使用进程级临时代理变量，不改变系统代理。
+- 公网验收已实际覆盖首页、建树/分享、独立会话读取与发信、同步、五种场景选择、DIY 打开、礼物目录与推荐语、未解锁密封提示。照片实际上传删除、三种公网海报/二维码、主人恢复、直接 API 私信保密、真实 Turnstile/防刷尚未验收。公网首页截图已在浏览器捕获并显示，但尚未保存为项目文件。中国大陆普通网络与手机真机未验证；免费 Turnstile 不含中国境内服务，见 [DEPLOY.md](DEPLOY.md)。
 
-**下一步**：用户在 `E:\ChristmasTree` 的 PowerShell 中运行 `npx wrangler secret put TURNSTILE_SECRET`，将 `.tools\turnstile-secret.tmp` 内容直接粘贴进 Cloudflare CLI 提示（不可发到聊天）；完成后通知我继续做真实公网交互验收。自动 Worker 部署另需用户自行在 GitHub 仓库 Secret 中保存最小权限 Cloudflare Token。
+**下一步**：Token 创建需在用户当前操作的 Edge 窗口恢复可用后继续；用户已授权仅 Workers Scripts 编辑、D1 编辑、Account Settings 只读，并已确认保存到 GitHub Secret。Turnstile 用户选择稍后手动执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`，在提示符粘贴 `.tools\turnstile-secret.tmp`（不可发到聊天）。其后再验收真实 challenge/防刷；最后在删除验收数据的 action-time 再请用户确认，核对 D1 计数并更新本文档与验收报告。
 
 ## V2.1 防刷交接 · 2026-12-14
 

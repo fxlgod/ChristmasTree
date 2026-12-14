@@ -1,21 +1,32 @@
 # 圣诞不失约 · 本地验收报告
 
-## 公网部署预验收 · 2026-12-14
+## 公网验收 · 2026-12-14
 
-这是部署进行中的证据记录，不代表正式网站已完成验收。
+这是公网验收进行中的证据记录。已通过场景与未通过/未验证项分开列明；缺少的安全密钥和未覆盖项未计为通过。
 
 |项目|实际结果|
 |---|---|
-|公开代码仓库|已创建 `https://github.com/fxlgod/ChristmasTree`，首提交 `47f3c06`。原项目无 Git 历史。检查提交清单未包含 data、output、zip、缓存、数据库、备份、dotenv 或证书文件。Actions 暂停时推送；尚未发布 Pages。|
-|备份|项目源码压缩包和部署前 `data/` 完整复制保存在 E 盘 `backup-predeploy-20261214-153725`。原始数据库未删除、未迁移。|
-|Cloudflare D1|`christmas-eve-production` 已按 `schema.sql` 建表；查询证实 8 张业务表、1 行 `spam_salt`，树、祝福、装扮、防刷账本及黑名单均为 0 行。运行区域 APAC；远程命令返回正常。|
-|Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `GET https://christmas-eve-production-api.christmas-eve.workers.dev/api/time` 实际返回 HTTP 200 JSON，`open:false`，解锁时刻与北京时间 2026-12-24 20:00 一致。|
-|GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。真实公网首页 `https://fxlgod.github.io/ChristmasTree/` 在浏览器实际打开，标题、创建入口、五个场景选项、倒计时及树画面可见；仅首页视图已验收。|
-|Turnstile|真实 Managed widget 已创建，hostname 为 `fxlgod.github.io`，公开 Site Key 已配置。真实 Secret 尚未写入 Worker Secret Store；因此额外验证分支尚未上线验收，当前须失败关闭。|
-|GitHub Pages / Actions|Pages 前端部署成功。Worker job 由 `DEPLOY_CLOUDFLARE=false` 跳过；需 GitHub Secret `CLOUDFLARE_API_TOKEN` 才能自动部署 Worker。|
-|国内网络与移动真机|未验证。当前操作机启用了 FlClash，公网请求不能代表大陆普通无代理网络。Cloudflare 官方免费 Turnstile 不提供中国境内服务；相关可用性风险见 DEPLOY.md。|
+|公开代码仓库|`https://github.com/fxlgod/ChristmasTree`，远程分支 `main`。当前检查发布清单未包含数据库、用户祝福、备份、缓存、临时工具或本地照片。|
+|本地备份|部署前源码和 `data/` 四个 SQLite 文件保存在 `backup-predeploy-20261214-153725`。原始用户数据未迁移或删除。|
+|D1 云端备份|`backup-cloud/d1-precleanup-20261214.sql` 已导出。载入临时 SQLite 后 `integrity_check=ok`，记录计数与远端查询吻合。该文件包含测试祝福明文，已添加到 `.gitignore`，禁止上传。尚未演练恢复到新 D1。|
+|Cloudflare D1|`christmas-eve-production` 按 `schema.sql` 建表，APAC。公网验收期间仅有 1 棵隔离测试树、1 封测试祝福，未含本地数据；等待用户确认后清理。|
+|Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `/api/time` 返回 HTTP 200，解锁时刻为北京时间 2026-12-24 20:00。|
+|GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。公网首页已在浏览器实际打开、捕获截图；页面标题、创建入口、五个场景选项、倒计时及树画面可见。|
+|实际用户流程|已建临时树并生成分享页；另一个无登录浏览器会话读取同一棵树、提交祝福，树主会话同步显示。两侧未解锁 UI 均显示密封提示。没有检查原始网络响应或主人恢复流程。|
+|V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。照片上传/显示/删除、三种公网海报与二维码解析尚未验证。|
+|Turnstile|真实 Managed widget 只允许 `fxlgod.github.io`，Site Key 已配置。Worker Secret 尚缺；真实 challenge、server-side validation 及防刷行为未验证，额外验证请求按现配置失败关闭。|
+|Actions 后端|Pages 自动发布通过；Worker job 仍由 `DEPLOY_CLOUDFLARE=false` 跳过。GitHub 没有 `CLOUDFLARE_API_TOKEN` Secret，Cloudflare Worker 自动部署未验证。|
+|免费计划|Dashboard 显示 Workers Free 活跃，付款方式未记录；没有付费升级。Spectrum 页“没有数据”仅为该面板，不代表 Workers/D1 账户总使用量。完整用量尚未核对。|
+|地区及设备|中国大陆普通无代理网络、手机真机、应用内浏览器均未验证。测试机启用 FlClash，不能代表国内普通网络。免费 Turnstile 不包括中国境内服务，见 DEPLOY.md。|
 
-仍未完成的公网验收：建树与清理隔离测试树、跨浏览器发送与同步、DIY/五场景操作/照片/30礼物/海报二维码、主人恢复权限、开信时限与导出权限、真实 Turnstile、防刷边界、手机实机与国内普通网络、D1 云端备份及更新后持久化。不能把部分部署状态宣传为完整功能验收。
+### 尚未通过或未验证
+
+- `TURNSTILE_SECRET`、真实挑战、服务端验证、生产防刷限制。
+- 照片实际上传/显示/删除；三款公网高清海报、二维码是否解析为正式链接。
+- 树主人跨设备恢复；直接 API 私信保密、导出权限与开信前状态。
+- Worker/Pages 更新后数据库持久化；新 D1 的云端备份恢复演练。
+- 真实照片删除后的数据核对、树和祝福测试数据清理（须用户 action-time 确认）。
+- 中国大陆普通网络、手机真机、学校网络与应用内浏览器。
 
 ## V2.1 防刷专项
 

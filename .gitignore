@@ -9,4 +9,5 @@ data/
 output/
 *.zip
 backup-predeploy-*/
+backup-cloud/
 .tools/
