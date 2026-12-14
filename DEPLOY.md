@@ -5,7 +5,9 @@
 - 网站：<https://fxlgod.github.io/ChristmasTree/>。API 请求由 GitHub 仓库变量 `VITE_API_URL` 指向 <https://christmas-tree-network-check-4nx.pages.dev>，Pages Functions 再通过 Service Binding `PRODUCTION_API` 调用原有 `christmas-eve-production-api` Worker。前端不再直接调用 workers.dev。
 - Pages `/api/time`、创建隔离树和 Worker binding POST 已从公网验证；`Origin: https://fxlgod.github.io` 的 CORS 响应正确。无效 Turnstile token 经服务端 Siteverify 后返回 403，Worker Secret 列表确认存在；有效挑战令牌尚未通过人工交互验证。
 - Cloudflare Pages 的四个错误旧预览部署已删除，正确的正式 Pages deployment 保留。D1 绑定未更改，正式库没有迁入本地私人数据；不运行会重建库的初始化步骤。
-- GitHub Pages workflow 最近一次 Pages job 成功。Worker job 暴露了 Wrangler 3.90.0 不支持 `--message` 的配置问题；workflow 已固定 Wrangler 4.173.1，待下一次 push 验证。Workers Free、Pages Free、D1 Free、Turnstile Free；未开通付款方式或付费升级。
+- GitHub Pages workflow commit `93f6d77` / run `49300530443` 全绿；Pages 重新发布成功，Worker 源码未变且跳过 Worker 上传。此前 Wrangler 3.90.0 不支持 `--message`，现已固定 Wrangler 4.173.1。Workers Free、Pages Free、D1 Free、Turnstile Free；未开通付款方式或付费升级。
+- 最近一次 D1 只读指标：8 张表、106,496 bytes；24 小时 3,360 个读取查询 / 58 个写入查询，1,985 行读取 / 133 行写入。只读业务计数为 3 棵树、1 封祝福；仅删除本轮隔离树，不清理未知归属记录。Cloudflare Workers Dashboard 曾显示约 3,138/100,000 次当天请求；该仪表盘数字未在本次收尾重新刷新。
+- 本机 `.tools/turnstile-secret.tmp` 尚未清除：自动删除命令被安全审查拒绝，未通过其他方式绕过；需由用户在文件资源管理器将其移至回收站。
 - 目前只完成基础连接和小规模隔离 API 验证，不代表全部功能验收。国内网络和手机端后续测试状态见 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
 ## 早期部署流水记录（状态以“当前正式入口”为准）

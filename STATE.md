@@ -5,11 +5,12 @@
 - 正式前端仍为 <https://fxlgod.github.io/ChristmasTree/>，GitHub Pages 构建变量 `VITE_API_URL` 已切换至 `https://christmas-tree-network-check-4nx.pages.dev`。新部署主页 HTTP 200；生产 JS bundle 指向 Pages Functions，不含 workers.dev、localhost、127.0.0.1 或 file: 地址。
 - Pages Functions 的 `/api/*` 通过 `PRODUCTION_API` Service Binding 转发至原 Worker；Worker 和 D1 未更换。Pages `/api/time` 与 POST `/api/create` 已实际访问成功；通过 Service Binding 的 POST `/api/send` 无效令牌返回 403，确认 Siteverify 调用失败关闭。有效 Turnstile 挑战/令牌尚未由人工完成验证。
 - Cloudflare Dashboard 的正式 Worker Secret 列表已显示 `TURNSTILE_SECRET` 为 `secret_text`；其值未读取或暴露。生产 Widget 的公开 Site Key 与 Worker 配置匹配，允许 hostname 为 `fxlgod.github.io`。旧错误预览部署已删除；探针现行部署和正式 API Worker 保留。
-- 当前 Pages 已成功部署；最近一次 workflow dispatch 的 Worker job 因 `wrangler-action@v3` 装入 Wrangler 3.90.0、不支持 `deploy --message` 而失败。`.github/workflows/deploy.yml` 已固定 Wrangler 4.173.1，等待提交推送及 docs-only run 验证。该失败没有覆盖 Worker 或 D1。
-- 原本一棵本地验收树和留言已在用户确认后清理。当前另有一棵隔离 Turnstile 测试树，等待当前授权范围内的清理动作；不得触碰其他 D1 数据。原本地数据库和源码备份仍在 `backup-predeploy-20261214-153725`，未上传；远程 D1 备份仍在 gitignore 路径 `backup-cloud/`。
+- `.github/workflows/deploy.yml` 固定 Wrangler 4.173.1。提交 `93f6d77` 的 Actions run `49300530443` 成功：Pages build/deploy 与 Worker job 均为 success；Worker 源码未变，因此按规则跳过上传。此前一次 workflow_dispatch 使用 Wrangler 3.90.0 失败，没有覆盖 Worker 或 D1。
+- 本轮两棵隔离树均已确认清理，分别以公网查询验证为 404；临时 owner token 文件已删除。当前 D1 只读统计为 3 棵树、1 封祝福，大小 106,496 bytes；未触碰其余数据库记录。原本地数据库和源码备份仍在 `backup-predeploy-20261214-153725`，未上传；远程 D1 备份仍在 gitignore 路径 `backup-cloud/`。
+- `.tools/turnstile-secret.tmp` 仍在本地；删除该凭据文件的命令被本机安全审查拦截，我没有尝试绕过。需要通过文件资源管理器手动移至回收站。
 - 用户报告 Pages 静态、GET、POST、Worker binding、D1 五项均在关闭代理的国内 4G 通过。当前 Turnstile 国内网络、手机真机、照片上传/删除、三款海报二维码、恢复码跨设备、发布后持久化仍未全部验收；不宣称完整验收。
 
-**下一步**：提交并推送当前文档及 Wrangler 版本修正，确认 Actions 成功；清理隔离测试树和本机临时 Secret 文件；随后由用户在正式页面完成一次有效 Turnstile 挑战，并继续剩余公网业务验收。
+**下一步**：用户在正式页面完成一次有效 Turnstile 挑战并关闭代理在国内网络复测；继续剩余公网业务验收。另在文件资源管理器移除本机临时 Secret 文件。
 
 ## 早期部署记录（已由上方当前接手状态更新）
 

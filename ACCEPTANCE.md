@@ -5,7 +5,8 @@
 - 正式地址仍是 <https://fxlgod.github.io/ChristmasTree/>；发布构建的 API URL 已切换到 Pages Functions `https://christmas-tree-network-check-4nx.pages.dev`，其 `/api/*` 经 Service Binding 调用现有 Worker。主页 HTTP 200，bundle 检查确认不含 workers.dev、localhost、127.0.0.1 或 file: 地址。
 - 公网 Pages `/api/time` 返回 200 且 CORS 精确允许 GitHub Pages 来源。Pages 的 POST `/api/create` 成功；隔离测试的 `/api/send` 无效令牌返回 403（失败关闭），证明真实 Siteverify 请求路径已接通。Cloudflare Secret Store 已列出正式 `TURNSTILE_SECRET`。**有效 token 的完整成功挑战仍未通过**。
 - 用户此前报告关闭代理后，国内普通 4G 下静态网页、Pages Functions GET/POST、Service Binding、D1 只读均通过。当前 API 切换后的国内业务、Turnstile challenge、手机真机均未复测。
-- 一棵旧隔离验收树已在用户确认后清理；当前的隔离 Turnstile 测试树待清理。正式 D1 业务表和其他用户数据未清空；本地私人数据仍只在 E 盘并由备份保护。
+- 两棵隔离测试树均已由用户确认清理，并分别以公网查询验证为 404。D1 其余 3 棵树、1 封祝福保持原状；本地私人数据仍只在 E 盘并由备份保护。临时 owner token 已删除；本机生产 Secret 暂存文件因安全审查阻止自动删除而仍在本地。
+- commit `93f6d77` 的 Actions run `49300530443` 全绿，Pages 发布成功，Worker 源码未变所以跳过上传。D1 24 小时读取 1,985 行 / 写入 133 行，库 106,496 bytes；这些是账号/数据库当前指标，不是免费额度上限。
 - 真实用户完整验收待做：创建树与跨会话同步、留言及有效 Turnstile、五场景与 DIY、照片上传/显示/删除、30 礼物与推荐语、三款海报二维码、主人恢复码与权限、解锁前私信保密、防刷、更新后持久化、数据库备份恢复、手机与电脑视图。未验证项目均不计通过。
 
 ## 公网验收 · 2026-12-14

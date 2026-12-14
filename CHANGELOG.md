@@ -6,6 +6,8 @@
 - 配置生产 Worker `TURNSTILE_SECRET`（Cloudflare Secret Store 类型为 secret_text）；有效挑战令牌尚待实际人工交互验证。错误的旧 Pages 预览部署已删除；隔离测试树待清理。
 - workflow 固定 Wrangler 4.173.1，以匹配 `deploy --message` 参数。最新 Pages 发布成功；下一次推送需验证修复后的 workflow 全绿。
 - 验证 Pages API GET 与 POST、原站 CORS、真实无效令牌被服务端拒绝、前端 bundle 不含 workers.dev/本地地址。未完成完整功能验收和国内切换后复测。
+- commit `93f6d77` 的 GitHub Actions run `49300530443` 已全绿，Pages 发布成功；未变更 Worker 源码，CI 正确跳过上传。两棵隔离测试树均已清理并公网确认 404，D1 现有其余数据未更改。
+- 有效 Turnstile token、国内切换后复测、手机真机及照片/海报/恢复码/完整业务验收仍待完成。本机临时 Secret 文件仍在，自动删除被安全审查拒绝，需经文件资源管理器手动移至回收站。
 
 ## 公网交互验收进展 · 2026-12-14
 
