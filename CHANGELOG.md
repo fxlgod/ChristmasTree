@@ -17,7 +17,9 @@
 - 按用户授权创建并保存 GitHub Secret `CLOUDFLARE_API_TOKEN`，启用仓库变量 `DEPLOY_CLOUDFLARE=true`。Actions run `49260927215` 上传了 Worker 脚本；Cloudflare 控制台显示新版本 `5e82af00` 为 100% 准备就绪且 workers.dev 路由存在。因此脚本实际已发布，Wrangler 随后的 `/workers/subdomain` 请求返回 Cloudflare 10000，导致 job 标红。没有修改 D1 数据；随后远程只读查询仍为 1 棵测试树、1 封测试祝福，写入 0 行。
 - 同一 run 的 Pages build 与 artifact upload 成功，deploy-pages 因 artifact 元数据未找到而失败；此前 Pages run `49258707105` 成功，公网首页与 Worker `/api/time` 仍实测 HTTP 200。
 - 该 `/workers/subdomain` 错误是在脚本上传后出现，现有 workers.dev 仍运行新版本，当前没有证据证明需要额外账户级写权限；不扩大 Token。需要查明具体 Wrangler 子域调用及为何其错误使 job 标红。Turnstile Secret 仍按用户选择待稍后手动输入。
-- 修订 `.github/workflows/deploy.yml`：Worker 源码/配置无差异时（如 docs-only push）跳过部署；真实部署携带唯一 Actions run/attempt 消息，并通过 Cloudflare deployment-list API 核对对应版本处于 100% 流量。Wrangler 非零退出仍会显示，且验证不通过会使 job 失败。Pages 部署增加一次重试，第二次失败仍使 job 失败。`49265082037` 验证了 Pages 成功，但当时尚无差异检测，Worker 验证对 docs-only push 失败；上述差异检测修订尚未推送。
+- 修订 `.github/workflows/deploy.yml`：Worker 源码/配置无差异时（如 docs-only push）跳过部署；真实部署携带唯一 Actions run/attempt 消息，并通过 Cloudflare deployment-list API 核对对应版本处于 100% 流量。Wrangler 非零退出仍会显示，且验证不通过会使 job 失败。Pages 部署增加一次重试，第二次失败仍使 job 失败。commit `8a04423` 推送此修订；run `49266057293` 验证了 docs-only 路径及 Pages 部署成功。
+
+- Actions run `49266057293` 验证差异检测修订：GitHub Pages build、artifact 上传与 deploy 全部成功；Worker 源码没有变化，部署步骤正确跳过。公网首页返回 HTTP 200，API 解锁时间保持北京时间 2026-12-24 20:00；正式 D1 只读计数仍为 1 棵隔离树、1 封测试祝福，写入 0 行，数据库大小 106,496 bytes。
 
 ## 公网部署准备 · 2026-12-14
 

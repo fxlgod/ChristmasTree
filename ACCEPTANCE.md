@@ -17,14 +17,14 @@
 |实际用户流程|已建临时树并生成分享页；另一个无登录浏览器会话读取同一棵树、提交祝福，树主会话同步显示。两侧未解锁 UI 均显示密封提示。独立公网 API 检查确认访客树列表项只有 `id,kind`（不含正文），直接 `/api/read` 与 `/api/export` 均返回 HTTP 403。原树主会话成功打开 DIY 编辑器；跨设备恢复及 owner 的未解锁 423 响应仍未验证。|
 |V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。隔离测试树的公网分享面板实际下载雪夜、莓红、松绿三款海报；各 PNG 为 1440×2160，使用 jsQR 逐张解码，均精确匹配该树的 HTTPS 公网分享链接。验收 PNG 只保存在被 `.gitignore` 排除的本地 `output/public-acceptance/`，未公开提交。照片面板可见并声明每棵最多 3 张、单张不超过 5 MB；当前浏览器未弹出文件选择器，照片实际上传/显示/删除未验证。|
 |Turnstile|真实 Managed widget 只允许 `fxlgod.github.io`，生产配置仅设置公开 Site Key。2026-12-14 Wrangler `secret list` 对正式 Worker 返回 `[]`；服务端 Secret 尚缺，因此真实 challenge、server-side validation 及防刷行为未验证，额外验证请求按现配置失败关闭。|
-|Actions 后端|GitHub Secret `CLOUDFLARE_API_TOKEN` 与 `DEPLOY_CLOUDFLARE=true` 已配置。run `49260927215` 的 Wrangler 日志确认脚本上传；Cloudflare Worker 部署页显示新版本 `5e82af00` 为 100% 准备就绪，且现有 workers.dev 路由存在。此 run 的 Worker job 因 `/accounts/{id}/workers/subdomain` 认证错误（10000）标红。run `49265082037` 仅修改 workflow/文档，后端源文件未变；Wrangler 收尾步骤导致新增版本核验失败，Pages 部署成功。未扩大 Token 权限。当前未推送 workflow 修订让 docs-only push 跳过 Worker 发布；真实后端变更时以唯一 run 标记核验活动版本，Pages 部署只重试一次。尚待 CI 验证。|
+|Actions 后端|GitHub Secret `CLOUDFLARE_API_TOKEN` 与 `DEPLOY_CLOUDFLARE=true` 已配置。run `49260927215` 的 Wrangler 日志确认脚本上传；Cloudflare Worker 部署页显示新版本 `5e82af00` 为 100% 准备就绪，workers.dev 路由存在。该 Worker job 在上传后因 `/accounts/{id}/workers/subdomain` 认证错误（10000）标红。run `49265082037` 因文档提交错误触发 Worker 版本核验，导致 job 失败；Pages 成功。run `49266057293` 验证差异检测修订后整体 success：Pages build/artifact/deploy 成功，Worker 检测无源码变更并跳过。未扩大 Token 权限。真实 Worker 源码变更时的 run 标记/活动版本核验仍待下次变更。|
 |免费计划|Dashboard 显示 Workers Free 活跃，付款方式未记录；没有付费升级。Spectrum 页“没有数据”仅为该面板，不代表 Workers/D1 账户总使用量。完整用量尚未核对。|
 |地区及设备|中国大陆普通无代理网络、手机真机、应用内浏览器均未验证。测试机启用 FlClash，不能代表国内普通网络。免费 Turnstile 不包括中国境内服务，见 DEPLOY.md。|
 
 ### 尚未通过或未验证
 
 - `TURNSTILE_SECRET`、真实挑战、服务端验证、生产防刷限制。
-- GitHub Actions Worker 部署失败/验证失败场景与 docs-only 更新尚待本地 workflow 修订验证；真正 Worker 源码变更后还需用唯一 run 标记证明自动部署。
+- 真正 Worker 源码变更后，还需用唯一 run 标记证明自动部署与 100% 活动版本核验。
 - 照片实际上传/显示/删除。
 - 树主人跨设备恢复；owner 凭证下的未解锁 423、解锁后读信及导出权限。
 - Worker/Pages 更新后数据库持久化；新 D1 的云端备份恢复演练。
