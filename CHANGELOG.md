@@ -1,5 +1,12 @@
 # 版本更新
 
+## 公网部署准备 · 2026-12-14
+
+- 新建独立公开 GitHub 仓库，按 `.gitignore` 排除本地数据库、备份、截图、缓存及压缩包；加入 GitHub Pages / Cloudflare Workers Actions 工作流。
+- 创建干净 Cloudflare D1 生产库并应用 V2.1 schema；创建仅允许 `fxlgod.github.io` 的真实 Managed Turnstile widget；部署 `christmas-eve-production-api` Worker。
+- 本地预览提示仅在开发构建显示，防止 `127.0.0.1` 文案进入生产静态资源。
+- 没有迁移本地树或祝福，没有付费升级。真实 Turnstile Secret、GitHub Actions Worker Token、Pages 首次部署和完整公网验收仍待完成；详见 DEPLOY.md、STATE.md 和 ACCEPTANCE.md。
+
 ## V2.1 · 2026-12-14 · 留言防刷
 
 - 在服务端实施 30 秒全站冷却、北京时间每天每树 5 封和全站 30 封上限，增加原子准入、防重复提交和归一化去重。

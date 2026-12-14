@@ -785,7 +785,7 @@ function App() {
                 onFocus={(e) => e.target.select()}
               />
               <small>
-                {location.hostname === "127.0.0.1"
+                {import.meta.env.DEV && location.hostname === "127.0.0.1"
                   ? "本地预览 · 链接和二维码仅本机可用"
                   : "可长按保存海报，分享到喜欢的平台"}
               </small>

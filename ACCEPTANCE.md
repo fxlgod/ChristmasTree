@@ -1,5 +1,21 @@
 # 圣诞不失约 · 本地验收报告
 
+## 公网部署预验收 · 2026-12-14
+
+这是部署进行中的证据记录，不代表正式网站已完成验收。
+
+|项目|实际结果|
+|---|---|
+|公开代码仓库|已创建 `https://github.com/fxlgod/ChristmasTree`，首提交 `47f3c06`。原项目无 Git 历史。检查提交清单未包含 data、output、zip、缓存、数据库、备份、dotenv 或证书文件。Actions 暂停时推送；尚未发布 Pages。|
+|备份|项目源码压缩包和部署前 `data/` 完整复制保存在 E 盘 `backup-predeploy-20261214-153725`。原始数据库未删除、未迁移。|
+|Cloudflare D1|`christmas-eve-production` 已按 `schema.sql` 建表；查询证实 8 张业务表、1 行 `spam_salt`，树、祝福、装扮、防刷账本及黑名单均为 0 行。运行区域 APAC；远程命令返回正常。|
+|Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `GET https://christmas-eve-production-api.christmas-eve.workers.dev/api/time` 实际返回 HTTP 200 JSON，`open:false`，解锁时刻与北京时间 2026-12-24 20:00 一致。|
+|Turnstile|真实 Managed widget 已创建，hostname 为 `fxlgod.github.io`，公开 Site Key 已配置。真实 Secret 尚未写入 Worker Secret Store；因此额外验证分支尚未上线验收，当前须失败关闭。|
+|GitHub Pages / Actions|Pages 发布源已设为 GitHub Actions、HTTPS 强制开启，API 变量已设置。首次构建部署仍待执行。Worker job 需 GitHub Secret `CLOUDFLARE_API_TOKEN`；当前 Actions 关闭且 `DEPLOY_CLOUDFLARE=false`。|
+|国内网络与移动真机|未验证。当前操作机启用了 FlClash，公网请求不能代表大陆普通无代理网络。Cloudflare 官方免费 Turnstile 不提供中国境内服务；相关可用性风险见 DEPLOY.md。|
+
+仍未完成的公网验收：真实网站首页、建树与删除隔离测试树、跨浏览器发送与同步、DIY/五场景/照片/30礼物/海报二维码、主人恢复权限、开信时限与导出权限、真实 Turnstile、防刷边界、手机与桌面截图、D1 备份及更新后持久化。禁止把此表中的部分部署状态宣传为完整上线。
+
 ## V2.1 防刷专项
 
 [安全验收报告](SECURITY-ACCEPTANCE.md)记录了实际并发结果、误拦截、配置、数据核对与剩余风险。[原始统计](output/security/results.json)取自真实时钟隔离测试。下方历史验收中的旧留言限流描述已由 V2.1 替代。

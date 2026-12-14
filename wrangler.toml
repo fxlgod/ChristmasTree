@@ -1,0 +1,13 @@
+name = "christmas-eve-production-api"
+main = "worker.mjs"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[vars]
+SITE = "https://fxlgod.github.io"
+TURNSTILE_SITE_KEY = "0x4AAAAAAGuvyuauvrymF4JM"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "christmas-eve-production"
+database_id = "2ba96017-d960-4c34-902d-e234edf3fb88"

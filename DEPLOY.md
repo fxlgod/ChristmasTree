@@ -1,4 +1,44 @@
-# 后续免费部署指引
+# 圣诞不失约 · 免费公网部署
+
+## 当前部署记录 · 2026-12-14
+
+- 独立公开源码仓库：[fxlgod/ChristmasTree](https://github.com/fxlgod/ChristmasTree)。原项目没有 Git 历史；发布历史从提交 `47f3c06` 开始。本机数据库、备份、缓存、截图和 zip 均在忽略清单中，没有推送。
+- Cloudflare Worker：`christmas-eve-production-api`，地址 <https://christmas-eve-production-api.christmas-eve.workers.dev>。首次部署版本 `6880dc3e-9381-452f-8790-1a2f0692bb3f`。GET `/api/time` 已由公网返回 HTTP 200。
+- 正式 D1：`christmas-eve-production`，APAC，ID `2ba96017-d960-4c34-902d-e234edf3fb88`。已按 `schema.sql` 建立八张业务表和索引。当前仅有 1 行 `spam_salt` 初始化数据，树、祝福、装扮和防刷账本均为 0 行；没有迁入本地数据。
+- Turnstile：已创建 Managed widget，仅允许 `fxlgod.github.io`，公开 Site Key 在 `wrangler.toml`。服务端 Secret 尚待通过 `wrangler secret put TURNSTILE_SECRET` 写入 Worker Secret Store；完成前，要求额外验证的留言会失败关闭。
+- GitHub Pages：仓库已设为 GitHub Actions 发布源，HTTPS 强制开启，前端 API 变量已设为 Worker 地址。初次 Pages Actions 运行尚未完成。
+- Actions Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 关闭；待添加仅有 Workers Scripts Edit、D1 Edit、Account Settings Read 权限的 Cloudflare API Token 后再开启。Token 只存为 GitHub Repository Secret `CLOUDFLARE_API_TOKEN`。`CLOUDFLARE_ACCOUNT_ID` 存在仓库变量中。
+- 没有开通付费套餐、绑定付款方式或修改账单设置。部署过程中没有执行付费升级。Cloudflare 免费计划的实际账号账单页面尚未独立核对。
+- 正式公网交互验收、截图和云端备份将在上述两个凭证步骤完成、Pages 首次发布后记录。中国大陆普通网络和手机真机目前未验证。
+
+正式网页预期地址：<https://fxlgod.github.io/ChristmasTree/>。只有 GitHub Pages Actions 显示部署成功且实际打开验证后，才可将其作为已上线链接分享。
+
+## 免费额度与地区限制
+
+按 Cloudflare 当前官方资料，Workers Free 为每天 100,000 次请求、每次 CPU 10 ms；D1 Free 为每天读取 500 万行、写入 100,000 行、账户总存储 5 GB。超过免费日限时请求会失败，额度按 UTC 午夜重置；本项目不会自动升级套餐。[Workers Free 额度](https://developers.cloudflare.com/workers/platform/pricing/)、[D1 Free 额度与超额行为](https://developers.cloudflare.com/d1/platform/pricing/)。Turnstile Free 最多 20 个 widget、每个 widget 最多 10 个 hostname，并含无限次挑战；官方将“Turnstile in China”列为不包含在 Free 的能力。[Turnstile 计划](https://developers.cloudflare.com/turnstile/plans/)。
+
+Cloudflare 官方说明其全球网络在中国大陆以外节点提供服务，跨境链路存在延迟和可靠性风险；中国网络和中国境内 Turnstile 属于单独的 Enterprise 能力。此项目使用 GitHub Pages 与 `workers.dev`，没有中国网络加速，也没有大陆普通网络实测，因此不能保证大陆校园网一定能打开站点或完成 Turnstile。[中国网络概览](https://developers.cloudflare.com/china-network/)、[中国网络 FAQ](https://developers.cloudflare.com/china-network/faq/)。
+
+## 正式更新
+
+1. 在 `E:\ChristmasTree` 修改源码，先在本机执行 `npm run build`。
+2. 提交并推送到 `main`。GitHub Actions 重新构建 `dist` 并部署 Pages；Worker job 只有在仓库变量 `DEPLOY_CLOUDFLARE=true` 时才执行。
+3. 任何 D1 schema 变更都要先在独立副本演练、备份正式库，再单独执行迁移。普通部署只更新 Worker 与静态文件，不清空或重建数据库。
+4. 不要将 `data/`、`output/`、`backup*`、`.tools/`、`.cache/`、`dist/`、`.env*`、`wrangler.toml` 中的任何运行时密钥或导出文件加入版本控制。`wrangler.toml` 仅包含公开 Site Key、D1 ID 与来源配置。
+
+### D1 备份与恢复
+
+备份导出到 E 盘项目外的受保护目录或 `backup-cloud/`，不要提交到仓库：
+
+~~~powershell
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+npx wrangler d1 export christmas-eve-production --remote --output="E:\ChristmasTree\backup-cloud\d1-$stamp.sql"
+~~~
+
+恢复时不要覆盖正在使用的正式库。创建一个新的空 D1，将 SQL 导入新库并核对完整性、表数和记录数；确认后再单独更新 Worker 的 D1 绑定并部署。保留原库，直到切换后验收通过。
+
+本地源码和数据库接手前备份位于 `E:\ChristmasTree\backup-predeploy-20261214-153725\`，包含 `source-backup.zip` 与 `data/` 全部四个 SQLite 文件。它们含私人数据，不得上传。
+
 
 ## 留言防刷部署补充
 
