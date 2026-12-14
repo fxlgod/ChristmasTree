@@ -12,8 +12,8 @@
 |Cloudflare D1|`christmas-eve-production` 按 `schema.sql` 建表，APAC。公网验收期间仅有 1 棵隔离测试树、1 封测试祝福，未含本地数据；等待用户确认后清理。|
 |Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `/api/time` 返回 HTTP 200，解锁时刻为北京时间 2026-12-24 20:00。|
 |GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。公网首页已在浏览器实际打开、捕获截图；页面标题、创建入口、五个场景选项、倒计时及树画面可见。|
-|实际用户流程|已建临时树并生成分享页；另一个无登录浏览器会话读取同一棵树、提交祝福，树主会话同步显示。两侧未解锁 UI 均显示密封提示。独立公网 API 检查确认访客树列表项只有 `id,kind`（不含正文），直接 `/api/read` 与 `/api/export` 均返回 HTTP 403。树主凭证路径及 owner 的未解锁 423 响应仍未验证。|
-|V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。照片上传/显示/删除、三种公网海报与二维码解析尚未验证。|
+|实际用户流程|已建临时树并生成分享页；另一个无登录浏览器会话读取同一棵树、提交祝福，树主会话同步显示。两侧未解锁 UI 均显示密封提示。独立公网 API 检查确认访客树列表项只有 `id,kind`（不含正文），直接 `/api/read` 与 `/api/export` 均返回 HTTP 403。原树主会话成功打开 DIY 编辑器；跨设备恢复及 owner 的未解锁 423 响应仍未验证。|
+|V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。三种海报风格均已在公网预览生成，未保存 PNG、未解码二维码。照片面板可见，但当前浏览器没弹出文件选择器，照片实际上传/显示/删除未验证。|
 |Turnstile|真实 Managed widget 只允许 `fxlgod.github.io`，Site Key 已配置。Worker Secret 尚缺；真实 challenge、server-side validation 及防刷行为未验证，额外验证请求按现配置失败关闭。|
 |Actions 后端|Pages 自动发布通过；Worker job 仍由 `DEPLOY_CLOUDFLARE=false` 跳过。GitHub 没有 `CLOUDFLARE_API_TOKEN` Secret，Cloudflare Worker 自动部署未验证。|
 |免费计划|Dashboard 显示 Workers Free 活跃，付款方式未记录；没有付费升级。Spectrum 页“没有数据”仅为该面板，不代表 Workers/D1 账户总使用量。完整用量尚未核对。|
@@ -22,7 +22,7 @@
 ### 尚未通过或未验证
 
 - `TURNSTILE_SECRET`、真实挑战、服务端验证、生产防刷限制。
-- 照片实际上传/显示/删除；三款公网高清海报、二维码是否解析为正式链接。
+- 照片实际上传/显示/删除；三款公网海报 PNG 是否成功保存及二维码是否解析为正式链接。
 - 树主人跨设备恢复；owner 凭证下的未解锁 423、解锁后读信及导出权限。
 - Worker/Pages 更新后数据库持久化；新 D1 的云端备份恢复演练。
 - 真实照片删除后的数据核对、树和祝福测试数据清理（须用户 action-time 确认）。
