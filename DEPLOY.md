@@ -53,7 +53,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 ## 当前尚需人工完成的凭证
 
 1. 在 `E:\ChristmasTree` 的 PowerShell 执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`，在提示符中粘贴 `.tools\turnstile-secret.tmp` 的本地内容。密钥只发往 Cloudflare CLI 提示，不要贴入聊天、命令参数、仓库或文档。成功后删除该临时密钥文件；随后用隔离数据确认 Turnstile challenge 由服务器真实校验。
-2. 若要让 GitHub Actions 自动部署 Worker，在 Cloudflare 创建最小权限 API Token（Account Settings Read、Workers Scripts Edit、D1 Edit），在仓库 Settings → Secrets and variables → Actions 添加 `CLOUDFLARE_API_TOKEN`。确认保存后，将仓库变量 `DEPLOY_CLOUDFLARE` 设为 `true` 并运行 workflow。不要把 Token 发给我或写入文件。
+2. 若要让 GitHub Actions 自动部署 Worker，在 Cloudflare **Manage Account → Account API Tokens** 创建 account-owned Token，scope 选 **Specified Workers**，只选择 `christmas-eve-production-api`，角色选 **Editor**。本仓库的自动部署只执行现有 Worker 的 `wrangler deploy`，不运行 D1 迁移，因此无需给 D1 或其他 Worker 权限。Cloudflare 文档确认已有 Worker 的部署可使用单 Worker Editor，绑定 D1 不需额外 D1 权限。[Workers 角色与范围](https://developers.cloudflare.com/workers/authorization/)。请直接在 Cloudflare 页面创建新的 Token，然后在 GitHub 仓库 Settings → Secrets and variables → Actions 将其保存为 `CLOUDFLARE_API_TOKEN`；不要复制到聊天、终端或文件。此前创建的一枚 Token 曾意外显示在自动化可访问的页面文本中，已立即删除；不要复用它。确认新 Secret 保存后，将 `DEPLOY_CLOUDFLARE` 设为 `true` 并运行 workflow。
 3. 当前 Worker 已手工部署，API `GET /api/time` 公网实测 200；只有 Pages job 已通过 Actions 自动部署。以上步骤不触碰数据库内容。
 
 

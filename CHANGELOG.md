@@ -7,8 +7,10 @@
 - 访客直接调用公网 API 时，树列表只返回 `id,kind`，未解锁正文未下发；直接 `/api/read` 和 `/api/export` 均为 HTTP 403。
 - 核验首页五个场景切换、DIY 编辑器入口和 30 种礼物目录/推荐语可见；实际照片上传、海报二维码、恢复码及直接 API 保密尚未验收。
 - 原树主浏览器成功进入装扮编辑器，照片面板已显示；当前 IAB 未打开文件选择器。雪夜、莓红、松绿三种海报预览均在公网渲染，但未验证 PNG 下载和二维码解码。
+- 2026-12-14 使用 Playwright Chromium 对公网首页做只读检查，HTTP 200，标题和正式 HTTPS 地址正确；保存桌面 1440×900 与移动视口 390×844 实际页面截图至 `docs/public-acceptance/`。
 - 远程 D1 预清理 SQL 备份通过 SQLite `integrity_check`，只包含当前测试树/留言与 schema/init 项；备份目录已加入 `.gitignore`，禁止推送。
-- 正式 D1 暂有 1 棵测试树和 1 封测试祝福，待用户确认删除。Turnstile 服务端 Secret 和 GitHub Actions Worker Token 尚未配置，完整部署验收未完成。
+- 正式 D1 暂有 1 棵测试树和 1 封测试祝福，尚未清理。Turnstile 服务端 Secret 和 GitHub Actions Worker Token 尚未配置，完整部署验收未完成。
+- 首次 Cloudflare account-owned Worker Token 的一次性确认文本意外进入自动化可访问页面文本；立即在 Dashboard 删除，确认令牌列表为空，且未保存到 GitHub 或用于部署。替代凭证待用户直接在 GitHub Actions Secret 中保存；不复用已删除令牌。
 
 ## 公网部署准备 · 2026-12-14
 

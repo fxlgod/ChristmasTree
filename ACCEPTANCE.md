@@ -4,6 +4,8 @@
 
 这是公网验收进行中的证据记录。已通过场景与未通过/未验证项分开列明；缺少的安全密钥和未覆盖项未计为通过。
 
+本轮补验：通过 Playwright Chromium 从真实公网读取 Pages 首页，HTTP 200，页面标题和 HTTPS 正式地址正确；桌面 1440×900 与移动视口 390×844 截图保存在 [docs/public-acceptance](docs/public-acceptance/)。这证明当前 Pages 静态页面可返回并渲染，不代表真实手机或国内无代理网络验收。
+
 |项目|实际结果|
 |---|---|
 |公开代码仓库|`https://github.com/fxlgod/ChristmasTree`，远程分支 `main`。当前检查发布清单未包含数据库、用户祝福、备份、缓存、临时工具或本地照片。|
@@ -11,17 +13,18 @@
 |D1 云端备份|`backup-cloud/d1-precleanup-20261214.sql` 已导出。载入临时 SQLite 后 `integrity_check=ok`，记录计数与远端查询吻合；远端 D1 大小 106,496 bytes。本轮只读计数查询读取 5 行、写入 0 行。该 SQL 含测试祝福明文，已由 `.gitignore` 排除，禁止上传。尚未演练恢复到新 D1。|
 |Cloudflare D1|`christmas-eve-production` 按 `schema.sql` 建表，APAC。公网验收期间仅有 1 棵隔离测试树、1 封测试祝福，未含本地数据；等待用户确认后清理。|
 |Cloudflare Worker|`christmas-eve-production-api` 已部署；公网 `/api/time` 返回 HTTP 200，解锁时刻为北京时间 2026-12-24 20:00。|
-|GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。公网首页已在浏览器实际打开、捕获截图；页面标题、创建入口、五个场景选项、倒计时及树画面可见。|
+|GitHub Pages|Actions run `49247113714` 成功，HTTPS 已强制开启。2026-12-14 由 Playwright Chromium 真实访问首页 HTTP 200；桌面截图 [homepage.png](docs/public-acceptance/homepage.png)（1440×900）和移动尺寸截图 [mobile-homepage.png](docs/public-acceptance/mobile-homepage.png)（390×844）均已保存。页面标题、创建入口、五个场景选项、倒计时及树画面可见。|
 |实际用户流程|已建临时树并生成分享页；另一个无登录浏览器会话读取同一棵树、提交祝福，树主会话同步显示。两侧未解锁 UI 均显示密封提示。独立公网 API 检查确认访客树列表项只有 `id,kind`（不含正文），直接 `/api/read` 与 `/api/export` 均返回 HTTP 403。原树主会话成功打开 DIY 编辑器；跨设备恢复及 owner 的未解锁 423 响应仍未验证。|
-|V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。三种海报风格均已在公网预览生成，未保存 PNG、未解码二维码。照片面板可见，但当前浏览器没弹出文件选择器，照片实际上传/显示/删除未验证。|
+|V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。三种海报风格均已在公网预览生成，未保存 PNG、未解码二维码。照片面板可见并声明每棵最多 3 张、单张不超过 5 MB；当前浏览器未弹出文件选择器，照片实际上传/显示/删除未验证。|
 |Turnstile|真实 Managed widget 只允许 `fxlgod.github.io`，Site Key 已配置。Worker Secret 尚缺；真实 challenge、server-side validation 及防刷行为未验证，额外验证请求按现配置失败关闭。|
-|Actions 后端|Pages 自动发布通过；Worker job 仍由 `DEPLOY_CLOUDFLARE=false` 跳过。GitHub 没有 `CLOUDFLARE_API_TOKEN` Secret，Cloudflare Worker 自动部署未验证。|
+|Actions 后端|Pages 自动发布通过；Worker job 仍由 `DEPLOY_CLOUDFLARE=false` 跳过。当前 GitHub Secret 列表无 `CLOUDFLARE_API_TOKEN`，Worker 自动部署未验证。一次 Cloudflare account-owned Token 在创建确认页面的可访问性文本中意外暴露，已立即删除并确认 Token 列表为空；未保存或用于部署。替代 Token 必须仅授予 `christmas-eve-production-api` 的 Editor 权限并直接存入 GitHub Secret。|
 |免费计划|Dashboard 显示 Workers Free 活跃，付款方式未记录；没有付费升级。Spectrum 页“没有数据”仅为该面板，不代表 Workers/D1 账户总使用量。完整用量尚未核对。|
 |地区及设备|中国大陆普通无代理网络、手机真机、应用内浏览器均未验证。测试机启用 FlClash，不能代表国内普通网络。免费 Turnstile 不包括中国境内服务，见 DEPLOY.md。|
 
 ### 尚未通过或未验证
 
 - `TURNSTILE_SECRET`、真实挑战、服务端验证、生产防刷限制。
+- GitHub Actions Worker 自动部署；等待 Cloudflare 最小权限替代 Token 保存为 Secret。
 - 照片实际上传/显示/删除；三款公网海报 PNG 是否成功保存及二维码是否解析为正式链接。
 - 树主人跨设备恢复；owner 凭证下的未解锁 423、解锁后读信及导出权限。
 - Worker/Pages 更新后数据库持久化；新 D1 的云端备份恢复演练。
