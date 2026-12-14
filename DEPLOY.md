@@ -7,7 +7,7 @@
 - Cloudflare Pages 的四个错误旧预览部署已删除，正确的正式 Pages deployment 保留。D1 绑定未更改，正式库没有迁入本地私人数据；不运行会重建库的初始化步骤。
 - GitHub Pages workflow commit `93f6d77` / run `49300530443` 全绿；Pages 重新发布成功，Worker 源码未变且跳过 Worker 上传。此前 Wrangler 3.90.0 不支持 `--message`，现已固定 Wrangler 4.173.1。Workers Free、Pages Free、D1 Free、Turnstile Free；未开通付款方式或付费升级。
 - 最近一次 D1 只读指标：8 张表、106,496 bytes；24 小时 3,360 个读取查询 / 58 个写入查询，1,985 行读取 / 133 行写入。只读业务计数为 3 棵树、1 封祝福；仅删除本轮隔离树，不清理未知归属记录。Cloudflare Workers Dashboard 曾显示约 3,138/100,000 次当天请求；该仪表盘数字未在本次收尾重新刷新。
-- 本机 `.tools/turnstile-secret.tmp` 尚未清除：自动删除命令被安全审查拒绝，未通过其他方式绕过；需由用户在文件资源管理器将其移至回收站。
+- 本机 `.tools` 中的 `turnstile-secret.tmp` 与 `turnstile-sitekey.tmp` 已由文件资源管理器移至回收站；未读取文件内容。
 - 目前只完成基础连接和小规模隔离 API 验证，不代表全部功能验收。国内网络和手机端后续测试状态见 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
 ## 早期部署流水记录（状态以“当前正式入口”为准）
@@ -62,11 +62,12 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 3. 前端仅在收到挑战时加载[显式渲染脚本](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)。具有 CSP 的静态托管需要允许 challenges.cloudflare.com 的脚本和框架。Worker 根据[服务端校验文档](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)检查 success、hostname、action、cdata 和重放。验证失败不放行。
 4. 公网仅从 Cloudflare 可信入口使用 CF-Connecting-IP，不在普通反代上直接信任客户端自报的同名头。观察验证率、429、428、503 和数据库消耗。不要在公网执行压测。新增数据库表和索引也占用免费额度。
 
-## 当前尚需人工完成的凭证
+## 当前人工验收待办
 
-1. 在 `E:\ChristmasTree` 的 PowerShell 执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`，在提示符中粘贴 `.tools\turnstile-secret.tmp` 的本地内容。密钥只发往 Cloudflare CLI 提示，不要贴入聊天、命令参数、仓库或文档。成功后删除该临时密钥文件；随后用隔离数据确认 Turnstile challenge 由服务器真实校验。
-2. 下次确有 Worker 源码/配置变更时，确认 CI 的 run 标记对应 Cloudflare 正在服务 100% 流量的版本；无需为此人为制造无意义代码修改。
-3. Worker 版本 `5e82af00` 在 Cloudflare 控制台显示 100% 准备就绪；公网 `GET /api/time` 实测 200。Pages run `49266057293` 成功部署。D1 部署后只读计数为 1 tree、1 wish，写入 0 行。
+1. 正式 Worker Secret 已配置，文件 `.tools/turnstile-secret.tmp` 和 `.tools/turnstile-sitekey.tmp` 已移入回收站。有效 Turnstile 挑战的端到端成功仍待真实浏览器交互确认；无需再次轮换密钥或输入本机文件。
+2. 用户关闭代理后，复测当前正式站的建树、留言及 Turnstile，并继续验收照片上传/删除、主人恢复码和手机真机。旧的国内网络探针结果不能代替切换后的复测。
+3. 下次确有 Worker 源码/配置变更时，确认 CI 的 run 标记对应 Cloudflare 正在服务 100% 流量的版本；无需为此人为制造无意义代码修改。
+- 历史部署记录：Worker 版本 `5e82af00` 在 Cloudflare 控制台显示 100% 准备就绪；公网 `GET /api/time` 实测 200。Pages run `49266057293` 成功部署。
 
 
 

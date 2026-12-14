@@ -7,10 +7,10 @@
 - Cloudflare Dashboard 的正式 Worker Secret 列表已显示 `TURNSTILE_SECRET` 为 `secret_text`；其值未读取或暴露。生产 Widget 的公开 Site Key 与 Worker 配置匹配，允许 hostname 为 `fxlgod.github.io`。旧错误预览部署已删除；探针现行部署和正式 API Worker 保留。
 - `.github/workflows/deploy.yml` 固定 Wrangler 4.173.1。提交 `93f6d77` 的 Actions run `49300530443` 成功：Pages build/deploy 与 Worker job 均为 success；Worker 源码未变，因此按规则跳过上传。此前一次 workflow_dispatch 使用 Wrangler 3.90.0 失败，没有覆盖 Worker 或 D1。
 - 本轮两棵隔离树均已确认清理，分别以公网查询验证为 404；临时 owner token 文件已删除。当前 D1 只读统计为 3 棵树、1 封祝福，大小 106,496 bytes；未触碰其余数据库记录。原本地数据库和源码备份仍在 `backup-predeploy-20261214-153725`，未上传；远程 D1 备份仍在 gitignore 路径 `backup-cloud/`。
-- `.tools/turnstile-secret.tmp` 仍在本地；删除该凭据文件的命令被本机安全审查拦截，我没有尝试绕过。需要通过文件资源管理器手动移至回收站。
+- `.tools` 中的 `turnstile-secret.tmp` 与 `turnstile-sitekey.tmp` 已由文件资源管理器移至回收站；未读取文件内容。
 - 用户报告 Pages 静态、GET、POST、Worker binding、D1 五项均在关闭代理的国内 4G 通过。当前 Turnstile 国内网络、手机真机、照片上传/删除、三款海报二维码、恢复码跨设备、发布后持久化仍未全部验收；不宣称完整验收。
 
-**下一步**：用户在正式页面完成一次有效 Turnstile 挑战并关闭代理在国内网络复测；继续剩余公网业务验收。另在文件资源管理器移除本机临时 Secret 文件。
+**下一步**：用户关闭代理后在国内普通网络完成当前正式站的 Turnstile 与核心业务复测；继续照片、恢复码及剩余公网验收。
 
 ## 早期部署记录（已由上方当前接手状态更新）
 
