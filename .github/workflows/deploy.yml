@@ -26,10 +26,40 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: cloudflare/wrangler-action@v3
+        id: deploy
+        continue-on-error: true
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          command: deploy --message ci-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify active Worker deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_DEPLOYMENT_MESSAGE: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/christmas-eve-production-api/deployments" \
+            > "$RUNNER_TEMP/worker-deployments.json"
+          node --input-type=module - "$RUNNER_TEMP/worker-deployments.json" <<'NODE'
+          import fs from 'node:fs';
+
+          const response = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          if (!response.success || !Array.isArray(response.result?.deployments)) {
+            throw new Error('Cloudflare did not return Worker deployment metadata');
+          }
+
+          const deployment = response.result.deployments
+            .filter(item => item.annotations?.['workers/message'] === process.env.EXPECTED_DEPLOYMENT_MESSAGE)
+            .sort((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on))[0];
+
+          if (!deployment || !deployment.versions?.some(version => version.percentage === 100)) {
+            throw new Error('No new Worker deployment serving 100% traffic was found for this run');
+          }
+
+          console.log(`Verified active Worker deployment ${deployment.id}`);
+          NODE
 
   deploy-pages:
     runs-on: ubuntu-latest
@@ -39,7 +69,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,3 +89,11 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - id: deployment-retry
+        name: Retry Pages deployment once after deploy-pages error
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - name: Fail if Pages deployment did not succeed
+        if: steps.deployment.outcome == 'failure' && steps.deployment-retry.outcome != 'success'
+        run: exit 1

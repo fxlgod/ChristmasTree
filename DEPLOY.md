@@ -8,7 +8,8 @@
 - D1 远程 SQL 导出已保存至被 `.gitignore` 排除的 `backup-cloud/d1-precleanup-20261214.sql`；导入临时 SQLite 后 `integrity_check=ok`，记录数与远程查询一致（1 tree、1 wish）。导出包含测试祝福明文，按敏感备份管理，绝不可推送。
 - Turnstile：已创建 Managed widget，仅允许 `fxlgod.github.io`，公开 Site Key 在 `wrangler.toml`。服务端 Secret 尚待用户在本机交互式执行 `wrangler secret put TURNSTILE_SECRET` 写入 Worker Secret Store；完成前，要求额外验证的留言会失败关闭，真实挑战及服务端验证未验收。
 - GitHub Pages：已公开运行 <https://fxlgod.github.io/ChristmasTree/>，仓库设为 GitHub Actions 发布源并强制 HTTPS。Actions run `49247113714` 于 2026-12-14 成功；公网首页已用浏览器打开，标题、五个场景选项、倒计时和树画面均正常。
-- Actions Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 关闭；GitHub 仓库还没有 `CLOUDFLARE_API_TOKEN` Secret。启用前须使用最小权限 Token，并确认 GitHub 仓库 Secret 已保存。`CLOUDFLARE_ACCOUNT_ID` 与 `VITE_API_URL` 已存为仓库变量。
+- GitHub Secret `CLOUDFLARE_API_TOKEN` 已配置，仓库变量 `DEPLOY_CLOUDFLARE=true`。Cloudflare 仪表盘显示自动部署 Token 为 Active。Actions run `49260927215` 的日志确认脚本已上传；Cloudflare 部署页显示其新版本 `5e82af00` 为 100% 准备就绪，`workers.dev` 路由存在；公网 `/api/time` 返回 200。因此 Worker 代码实际已发布，尽管 Wrangler 随后在账户级 `/workers/subdomain` 请求返回 10000、导致 job 标红。该收尾错误原因尚未确认；目前没有证据支持授予账户级写权限。Pages 同次 run 因 GitHub Pages artifact 元数据未找到而失败；之前 run `49258707105` 成功。`CLOUDFLARE_ACCOUNT_ID` 与 `VITE_API_URL` 已存为仓库变量。
+- 本地未推送的 workflow 修订为 Worker 版本写入唯一 Actions run/attempt 标记，并通过 Workers deployments API 检查该标记版本是否处于 100% 流量；Wrangler 非零退出会保留在日志中，只有新的活动版本确实存在才通过验证。Pages 对部署动作增加一次有界重试，第二次仍失败则 job 失败。以上修订尚未在 GitHub Actions 验证。
 - Cloudflare Dashboard 显示 Workers Free 活跃、未记录付款方式；没有执行付费升级。费用页中 Spectrum 面板显示“没有数据”，该面板不代表账户所有用量为零。Workers/D1 实际用量尚无完整仪表盘核对。
 - 公网已验收首页、建树/分享、隔离访客读树与留言、跨会话同步、五种首页场景选择、DIY 编辑器打开、30 种礼物目录及推荐语可见、树主人/访客的未解锁密封提示。照片实际上传删除、三款公网海报二维码、主人恢复、直接 API 私信保密、防刷/真实 Turnstile、发布更新后持久化尚未完成。中国大陆普通网络和手机真机未验证。
 
@@ -53,8 +54,8 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 ## 当前尚需人工完成的凭证
 
 1. 在 `E:\ChristmasTree` 的 PowerShell 执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`，在提示符中粘贴 `.tools\turnstile-secret.tmp` 的本地内容。密钥只发往 Cloudflare CLI 提示，不要贴入聊天、命令参数、仓库或文档。成功后删除该临时密钥文件；随后用隔离数据确认 Turnstile challenge 由服务器真实校验。
-2. 若要让 GitHub Actions 自动部署 Worker，在 Cloudflare **Manage Account → Account API Tokens** 创建 account-owned Token，scope 选 **Specified Workers**，只选择 `christmas-eve-production-api`，角色选 **Editor**。本仓库的自动部署只执行现有 Worker 的 `wrangler deploy`，不运行 D1 迁移，因此无需给 D1 或其他 Worker 权限。Cloudflare 文档确认已有 Worker 的部署可使用单 Worker Editor，绑定 D1 不需额外 D1 权限。[Workers 角色与范围](https://developers.cloudflare.com/workers/authorization/)。请直接在 Cloudflare 页面创建新的 Token，然后在 GitHub 仓库 Settings → Secrets and variables → Actions 将其保存为 `CLOUDFLARE_API_TOKEN`；不要复制到聊天、终端或文件。此前创建的一枚 Token 曾意外显示在自动化可访问的页面文本中，已立即删除；不要复用它。确认新 Secret 保存后，将 `DEPLOY_CLOUDFLARE` 设为 `true` 并运行 workflow。
-3. 当前 Worker 已手工部署，API `GET /api/time` 公网实测 200；只有 Pages job 已通过 Actions 自动部署。以上步骤不触碰数据库内容。
+2. 将本地 workflow 与四份文档改动提交推送后，检查新的 Worker job 输出：只有 Cloudflare 部署列表含本 run 唯一标记并且 100% 流量时才应通过；确认 Pages 正常部署（必要时由 workflow 自动有界重试）。
+3. Worker 版本 `5e82af00` 在 Cloudflare 控制台显示 100% 准备就绪；公网 `GET /api/time` 实测 200。之前 run 因 Wrangler 收尾错误和 Pages artifact 元数据故障标红；较早 Pages run `49258707105` 成功。D1 部署后只读计数为 1 tree、1 wish，写入 0 行。
 
 
 

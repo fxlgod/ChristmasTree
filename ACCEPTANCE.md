@@ -17,14 +17,14 @@
 |实际用户流程|已建临时树并生成分享页；另一个无登录浏览器会话读取同一棵树、提交祝福，树主会话同步显示。两侧未解锁 UI 均显示密封提示。独立公网 API 检查确认访客树列表项只有 `id,kind`（不含正文），直接 `/api/read` 与 `/api/export` 均返回 HTTP 403。原树主会话成功打开 DIY 编辑器；跨设备恢复及 owner 的未解锁 423 响应仍未验证。|
 |V2 交互|首页五个场景可选择；DIY 编辑器可打开且能切换场景和树色。礼物表单呈现全部 30 种礼物及推荐句。隔离测试树的公网分享面板实际下载雪夜、莓红、松绿三款海报；各 PNG 为 1440×2160，使用 jsQR 逐张解码，均精确匹配该树的 HTTPS 公网分享链接。验收 PNG 只保存在被 `.gitignore` 排除的本地 `output/public-acceptance/`，未公开提交。照片面板可见并声明每棵最多 3 张、单张不超过 5 MB；当前浏览器未弹出文件选择器，照片实际上传/显示/删除未验证。|
 |Turnstile|真实 Managed widget 只允许 `fxlgod.github.io`，生产配置仅设置公开 Site Key。2026-12-14 Wrangler `secret list` 对正式 Worker 返回 `[]`；服务端 Secret 尚缺，因此真实 challenge、server-side validation 及防刷行为未验证，额外验证请求按现配置失败关闭。|
-|Actions 后端|文档与证据提交 `51e752b` 的 Pages workflow_dispatch run `49257539200` 成功（构建、artifact 上传及部署）。Worker job 仍由 `DEPLOY_CLOUDFLARE=false` 跳过。当前 GitHub Secret 列表无 `CLOUDFLARE_API_TOKEN`，Worker 自动部署未验证。一次 Cloudflare account-owned Token 在创建确认页面的可访问性文本中意外暴露，已立即删除并确认 Token 列表为空；未保存或用于部署。替代 Token 必须仅授予 `christmas-eve-production-api` 的 Editor 权限并直接存入 GitHub Secret。|
+|Actions 后端|GitHub Secret `CLOUDFLARE_API_TOKEN` 与 `DEPLOY_CLOUDFLARE=true` 已配置。run `49260927215` 的 Wrangler 日志确认脚本上传；Cloudflare Worker 部署页显示新版本 `5e82af00` 为 100% 准备就绪，且现有 workers.dev 路由存在。因此本次 Worker 代码实际发布成功，但 Wrangler 随后在 `/accounts/{id}/workers/subdomain` 收到 10000，导致 job 标红。未扩大 Token 权限。此 run 的 Pages build 与 artifact upload 成功，但 deploy-pages 未找到 artifact 元数据；更早 run `49258707105` Pages 部署成功，首页现仍 HTTP 200。工作树内未推送 workflow 变更会用唯一 run 标记和部署 API 验证活动 Worker，并在 Pages deploy 失败时最多重试一次，尚待 Actions 验证。|
 |免费计划|Dashboard 显示 Workers Free 活跃，付款方式未记录；没有付费升级。Spectrum 页“没有数据”仅为该面板，不代表 Workers/D1 账户总使用量。完整用量尚未核对。|
 |地区及设备|中国大陆普通无代理网络、手机真机、应用内浏览器均未验证。测试机启用 FlClash，不能代表国内普通网络。免费 Turnstile 不包括中国境内服务，见 DEPLOY.md。|
 
 ### 尚未通过或未验证
 
 - `TURNSTILE_SECRET`、真实挑战、服务端验证、生产防刷限制。
-- GitHub Actions Worker 自动部署；等待 Cloudflare 最小权限替代 Token 保存为 Secret。
+- GitHub Actions Worker run `49260927215` 最终标红但 Cloudflare 显示该次新版本已服务 100%；含唯一 run 标记的部署验证步骤仍未在 Actions 跑过。
 - 照片实际上传/显示/删除。
 - 树主人跨设备恢复；owner 凭证下的未解锁 423、解锁后读信及导出权限。
 - Worker/Pages 更新后数据库持久化；新 D1 的云端备份恢复演练。

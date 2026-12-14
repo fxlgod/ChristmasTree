@@ -9,8 +9,15 @@
 - 原树主浏览器成功进入装扮编辑器，照片面板已显示；当前 IAB 未打开文件选择器。使用隔离测试树在公网下载雪夜、莓红、松绿三款 1440×2160 PNG，并用 jsQR 确认三张二维码均精确指向该树的 HTTPS 分享链接。文件仅保存在被忽略的本地验收目录，没有推送；照片实际上传/显示/删除仍未验证。
 - 2026-12-14 使用 Playwright Chromium 对公网首页做只读检查，HTTP 200，标题和正式 HTTPS 地址正确；保存桌面 1440×900 与移动视口 390×844 实际页面截图至 `docs/public-acceptance/`。
 - 远程 D1 预清理 SQL 备份通过 SQLite `integrity_check`，只包含当前测试树/留言与 schema/init 项；备份目录已加入 `.gitignore`，禁止推送。
-- 正式 D1 暂有 1 棵测试树和 1 封测试祝福，尚未清理。Turnstile 服务端 Secret 和 GitHub Actions Worker Token 尚未配置，完整部署验收未完成。
-- 首次 Cloudflare account-owned Worker Token 的一次性确认文本意外进入自动化可访问页面文本；立即在 Dashboard 删除，确认令牌列表为空，且未保存到 GitHub 或用于部署。替代凭证待用户直接在 GitHub Actions Secret 中保存；不复用已删除令牌。
+- 正式 D1 暂有 1 棵测试树和 1 封测试祝福，尚未清理。Turnstile 服务端 Secret 尚未配置；自动 Worker 发布失败，完整部署验收未完成。
+- 先前创建的一枚 Cloudflare Token 曾在自动化可访问页面文本中显示，之后创建了新的单 Worker Token 并按用户授权保存到 GitHub Secret。当前 Token 仅限现有 Worker，无法发布账户级 workers.dev 子域；在确认账户级权限及轮换方案前，不应假定旧 Token 已撤销。
+
+## 自动部署凭证复核 · 2026-12-14
+
+- 按用户授权创建并保存 GitHub Secret `CLOUDFLARE_API_TOKEN`，启用仓库变量 `DEPLOY_CLOUDFLARE=true`。Actions run `49260927215` 上传了 Worker 脚本；Cloudflare 控制台显示新版本 `5e82af00` 为 100% 准备就绪且 workers.dev 路由存在。因此脚本实际已发布，Wrangler 随后的 `/workers/subdomain` 请求返回 Cloudflare 10000，导致 job 标红。没有修改 D1 数据；随后远程只读查询仍为 1 棵测试树、1 封测试祝福，写入 0 行。
+- 同一 run 的 Pages build 与 artifact upload 成功，deploy-pages 因 artifact 元数据未找到而失败；此前 Pages run `49258707105` 成功，公网首页与 Worker `/api/time` 仍实测 HTTP 200。
+- 该 `/workers/subdomain` 错误是在脚本上传后出现，现有 workers.dev 仍运行新版本，当前没有证据证明需要额外账户级写权限；不扩大 Token。需要查明具体 Wrangler 子域调用及为何其错误使 job 标红。Turnstile Secret 仍按用户选择待稍后手动输入。
+- 修订 `.github/workflows/deploy.yml`：Worker 部署携带唯一 Actions run/attempt 消息，并通过 Cloudflare deployment-list API 核对该消息对应版本处于 100% 流量；保留 Wrangler 原失败记录，验证不通过仍会使 job 失败。Pages 部署增加一次重试，第二次失败仍使 job 失败。当前仅在工作树，尚未推送/验证。
 
 ## 公网部署准备 · 2026-12-14
 
