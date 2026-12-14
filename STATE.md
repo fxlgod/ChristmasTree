@@ -9,7 +9,7 @@
 - Managed Turnstile widget 已创建，只允许 `fxlgod.github.io`。Site Key 在 `wrangler.toml`；Secret 尚未写入 Worker Secret Store，因为安全机制阻止自动读取及传送本地凭证。用户需在本机用项目内 Wrangler `secret put TURNSTILE_SECRET` 交互式粘贴本地临时文件内容，不要把密钥发到聊天或仓库。
 - GitHub Pages Actions 发布源、HTTPS 与 `VITE_API_URL` 已配置；运行 `49247113714` 成功，公网首页 <https://fxlgod.github.io/ChristmasTree/> 已通过浏览器实际打开并确认首屏正常。Worker job 目前由 `DEPLOY_CLOUDFLARE=false` 跳过；用户已确认由我创建最小权限 Cloudflare Token 并保存为 `CLOUDFLARE_API_TOKEN` Repository Secret，待 Edge 可用后执行。
 - Wrangler 安装在 E 盘项目 `.tools`；Cloudflare OAuth 登录现已恢复。Dashboard 显示 Workers Free 活跃且未记录付款方式；没有进行付费升级。连接 Cloudflare 使用进程级临时代理变量，不改变系统代理。
-- 公网验收已实际覆盖首页、建树/分享、独立会话读取与发信、同步、五种场景选择、DIY 打开、礼物目录与推荐语、未解锁密封提示。照片实际上传删除、三种公网海报/二维码、主人恢复、直接 API 私信保密、真实 Turnstile/防刷尚未验收。公网首页截图已在浏览器捕获并显示，但尚未保存为项目文件。中国大陆普通网络与手机真机未验证；免费 Turnstile 不含中国境内服务，见 [DEPLOY.md](DEPLOY.md)。
+- 公网验收已实际覆盖首页、建树/分享、独立会话读取与发信、同步、五种场景选择、DIY 打开、礼物目录与推荐语、未解锁密封提示。访客公网树列表只含 `id,kind`，直接 `/api/read` 与 `/api/export` 返回 403。照片实际上传删除、三种公网海报/二维码、主人恢复和 owner 凭证下 423、真实 Turnstile/防刷尚未验收。公网首页截图已在浏览器捕获并显示，但尚未保存为项目文件。中国大陆普通网络与手机真机未验证；免费 Turnstile 不含中国境内服务，见 [DEPLOY.md](DEPLOY.md)。
 
 **下一步**：Token 创建需在用户当前操作的 Edge 窗口恢复可用后继续；用户已授权仅 Workers Scripts 编辑、D1 编辑、Account Settings 只读，并已确认保存到 GitHub Secret。Turnstile 用户选择稍后手动执行 `& .\.tools\node_modules\.bin\wrangler.cmd secret put TURNSTILE_SECRET`，在提示符粘贴 `.tools\turnstile-secret.tmp`（不可发到聊天）。其后再验收真实 challenge/防刷；最后在删除验收数据的 action-time 再请用户确认，核对 D1 计数并更新本文档与验收报告。
 

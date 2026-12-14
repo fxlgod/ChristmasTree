@@ -4,6 +4,7 @@
 
 - Cloudflare Wrangler 与 GitHub CLI 登录已确认；Cloudflare Dashboard 显示 Workers Free 活跃且未绑定付款方式，没有执行升级。
 - 在公网使用隔离数据完成建树、分享、独立访客读取、访客留言及树主会话同步；解锁前树主与访客界面均显示密封提示。
+- 访客直接调用公网 API 时，树列表只返回 `id,kind`，未解锁正文未下发；直接 `/api/read` 和 `/api/export` 均为 HTTP 403。
 - 核验首页五个场景切换、DIY 编辑器入口和 30 种礼物目录/推荐语可见；实际照片上传、海报二维码、恢复码及直接 API 保密尚未验收。
 - 远程 D1 预清理 SQL 备份通过 SQLite `integrity_check`，只包含当前测试树/留言与 schema/init 项；备份目录已加入 `.gitignore`，禁止推送。
 - 正式 D1 暂有 1 棵测试树和 1 封测试祝福，待用户确认删除。Turnstile 服务端 Secret 和 GitHub Actions Worker Token 尚未配置，完整部署验收未完成。
