@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Music2,
@@ -48,15 +48,33 @@ const saved = () =>
     .filter((k) => k.startsWith(prefix))
     .map((k) => k.slice(prefix.length));
 import { visitor, Verify, type Challenge } from "./Verification";
+type NetworkCheck = {
+  name: string;
+  ok: boolean;
+  ms: number;
+  detail: string;
+};
+const readActions = new Set(["time", "tree", "read", "blocks", "export"]);
+const requestTimeout = 6000;
+class ApiFailure extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+    readonly network = false,
+    readonly retryable = false,
+    readonly challenge?: Challenge,
+  ) {
+    super(message);
+  }
+}
 async function api(
   action: string,
   data: Record<string, unknown> = {},
   token = id ? localStorage.getItem(prefix + id) : null,
 ) {
-  const res = await fetch(
-    endpoint + "/api/" + action,
+  const init: RequestInit =
     action === "time"
-      ? {}
+      ? { cache: "no-store" }
       : {
           method: "POST",
           headers: {
@@ -64,12 +82,89 @@ async function api(
             ...(token ? { Authorization: "Bearer " + token } : {}),
           },
           body: JSON.stringify({ id, ...data }),
-        },
-  );
-  const json = await res.json();
-  if (!res.ok)
-    throw Object.assign(Error(json.error), { challenge: json.challenge });
-  return json;
+        };
+  const attempts = readActions.has(action) ? 3 : 1;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), requestTimeout);
+    try {
+      const res = await fetch(endpoint + "/api/" + action, {
+        ...init,
+        signal: controller.signal,
+      });
+      let json: any;
+      try {
+        json = await res.json();
+      } catch {
+        if (controller.signal.aborted) throw new DOMException("timeout", "AbortError");
+        throw new ApiFailure("Pages API 返回了无法识别的响应。", res.status);
+      }
+      if (!res.ok) {
+        const failure = new ApiFailure(
+          typeof json.error === "string" ? json.error : `Pages API 返回 HTTP ${res.status}`,
+          res.status,
+          res.status >= 500,
+          [502, 503, 504].includes(res.status),
+          json.challenge as Challenge | undefined,
+        );
+        if (attempt + 1 < attempts && failure.retryable) {
+          await new Promise((resolve) => setTimeout(resolve, attempt ? 1200 : 500));
+          continue;
+        }
+        throw failure;
+      }
+      return json;
+    } catch (e) {
+      const failure =
+        e instanceof ApiFailure
+          ? e
+          : controller.signal.aborted || (e instanceof DOMException && e.name === "AbortError")
+            ? new ApiFailure(
+                `Pages API 请求超时（${requestTimeout / 1000} 秒）。当前内容仍保留；请切换到手机移动数据后再试。`,
+                undefined,
+                true,
+                true,
+              )
+            : new ApiFailure(
+                "无法连接 Pages API。当前内容仍保留；请切换到手机移动数据后重试。",
+                undefined,
+                true,
+                true,
+              );
+      if (attempt + 1 < attempts && failure.retryable) {
+        await new Promise((resolve) => setTimeout(resolve, attempt ? 1200 : 500));
+        continue;
+      }
+      if (attempts > 1 && failure.network)
+        throw new ApiFailure(
+          failure.message + `（已尝试 ${attempt + 1} 次）。`,
+          failure.status,
+          true,
+          false,
+          failure.challenge,
+        );
+      if (action === "create" && failure.network)
+        throw new ApiFailure(
+          failure.message + "服务端可能已收到创建请求；本次重试会复用请求编号。",
+          failure.status,
+          true,
+          false,
+          failure.challenge,
+        );
+      if (action === "send" && failure.network)
+        throw new ApiFailure(
+          failure.message + "相同访客对同一树重复发送的内容会被服务器拦截。",
+          failure.status,
+          true,
+          false,
+          failure.challenge,
+        );
+      throw failure;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new ApiFailure("Pages API 暂时不可用。", undefined, true);
 }
 function Countdown({ stamp }: { stamp: number }) {
   const [now, set] = useState(Date.now());
@@ -156,8 +251,89 @@ function App() {
   const [sync, problem] = useState(""),
     [music, play] = useState(false),
     [code, setCode] = useState("");
+  const [checks, setChecks] = useState<NetworkCheck[]>(),
+    [checking, setChecking] = useState(false);
   const timer = useRef<number>(0),
-    version = useRef(0);
+    version = useRef(0),
+    refreshing = useRef(false),
+    checkingRef = useRef(false),
+    lastCheck = useRef(0),
+    createAttempt = useRef<{ requestId: string; token: string } | null>(null),
+    busyRef = useRef(false);
+  const diagnoseNetwork = useCallback(async (force = false) => {
+    if (checkingRef.current || (!force && Date.now() - lastCheck.current < 30000))
+      return;
+    checkingRef.current = true;
+    lastCheck.current = Date.now();
+    setChecking(true);
+    const checkFetch = async (
+      name: string,
+      target: string,
+      method: "GET" | "HEAD",
+    ): Promise<NetworkCheck> => {
+      const started = performance.now();
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), requestTimeout);
+      try {
+        const response = await fetch(target, {
+          method,
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        return {
+          name,
+          ok: response.ok,
+          ms: Math.round(performance.now() - started),
+          detail: `HTTP ${response.status}`,
+        };
+      } catch {
+        return {
+          name,
+          ok: false,
+          ms: Math.round(performance.now() - started),
+          detail: controller.signal.aborted ? "连接超时" : "无法建立连接",
+        };
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+    const checkTurnstile = (): Promise<NetworkCheck> =>
+      new Promise((resolve) => {
+        const started = performance.now();
+        const w = window as Window & { turnstile?: unknown };
+        if (w.turnstile) {
+          resolve({ name: "Turnstile", ok: true, ms: 0, detail: "脚本已加载" });
+          return;
+        }
+        const script = document.createElement("script");
+        script.async = true;
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        let settled = false;
+        const finish = (ok: boolean, detail: string) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          script.remove();
+          resolve({ name: "Turnstile", ok, ms: Math.round(performance.now() - started), detail });
+        };
+        const timeout = window.setTimeout(() => finish(false, "连接超时"), requestTimeout);
+        script.onload = () => finish(true, "脚本已加载");
+        script.onerror = () => finish(false, "无法加载验证脚本");
+        document.head.append(script);
+      });
+    try {
+      const page = new URL(location.pathname, location.origin).href;
+      const result = await Promise.all([
+        checkFetch("GitHub Pages", page, "HEAD"),
+        checkFetch("Pages API", endpoint + "/api/time", "GET"),
+        checkTurnstile(),
+      ]);
+      setChecks(result);
+    } finally {
+      checkingRef.current = false;
+      setChecking(false);
+    }
+  }, []);
   function toast(s: string) {
     notice(s);
     clearTimeout(timer.current);
@@ -179,37 +355,50 @@ function App() {
     show(s);
   }
   async function act(work: () => Promise<void>) {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     wait(true);
     warn("");
     try {
       await work();
     } catch (e) {
+      if (e instanceof ApiFailure && e.network) void diagnoseNetwork();
       if (e instanceof Error && "challenge" in e)
         verify(e.challenge as Challenge | undefined);
       warn((e as Error).message);
     } finally {
+      busyRef.current = false;
       wait(false);
     }
   }
   async function refresh() {
+    if (refreshing.current) return;
+    refreshing.current = true;
     const v = ++version.current;
     const last = current.current;
-    const t = await api(id ? "tree" : "time", { revision: last?.revision });
-    if (last && last.revision === t.revision) t.design = last.design;
-    if (v !== version.current) return;
-    problem("");
-    setStamp(Date.now() + t.unlock - t.now);
-    setOpen(t.open);
-    if (id) {
-      current.current = t;
-      setTree(t);
-      flip((p) => Math.min(p, Math.max(0, Math.ceil(t.items.length / 15) - 1)));
+    try {
+      const t = await api(id ? "tree" : "time", { revision: last?.revision });
+      if (last && last.revision === t.revision) t.design = last.design;
+      if (v !== version.current) return;
+      problem("");
+      setStamp(Date.now() + t.unlock - t.now);
+      setOpen(t.open);
+      if (id) {
+        current.current = t;
+        setTree(t);
+        flip((p) => Math.min(p, Math.max(0, Math.ceil(t.items.length / 15) - 1)));
+      }
+    } finally {
+      refreshing.current = false;
     }
   }
   useEffect(() => {
     const poll = () => {
-      if (!document.hidden) refresh().catch((e) => problem(e.message));
+      if (!document.hidden)
+        refresh().catch((e) => {
+          problem(e.message);
+          if (e instanceof ApiFailure && e.network) void diagnoseNetwork();
+        });
     };
     poll();
     const h = setInterval(poll, id ? 6000 : 30000);
@@ -218,15 +407,19 @@ function App() {
       clearInterval(h);
       document.removeEventListener("visibilitychange", poll);
     };
-  }, []);
+  }, [diagnoseNetwork]);
   useEffect(() => {
     if (!stamp || open) return;
     const h = setTimeout(
-      () => refresh().catch((e) => problem(e.message)),
+      () =>
+        refresh().catch((e) => {
+          problem(e.message);
+          if (e instanceof ApiFailure && e.network) void diagnoseNetwork();
+        }),
       Math.min(2147483647, Math.max(500, stamp - Date.now() + 100)),
     );
     return () => clearTimeout(h);
-  }, [stamp, open]);
+  }, [stamp, open, diagnoseNetwork]);
   useEffect(() => {
     if (music) return chimes();
   }, [music]);
@@ -344,6 +537,24 @@ function App() {
           </button>
         </nav>
       </header>
+      {checks && (
+        <aside className="network-diagnostics" role="status">
+          <strong>网络连接检查</strong>
+          <ul>
+            {checks.map((check) => (
+              <li key={check.name} data-ok={check.ok}>
+                {check.ok ? "✓" : "!"} {check.name}：{check.detail} · {check.ms} ms
+              </li>
+            ))}
+          </ul>
+          {checks.some((check) => !check.ok) && (
+            <p>部分网络服务无法连接。请尝试切换到手机移动数据后重试。</p>
+          )}
+          <button disabled={checking} onClick={() => void diagnoseNetwork(true)}>
+            {checking ? "正在检查…" : "重新检查连接"}
+          </button>
+        </aside>
+      )}
       <main className={id ? "personal" : ""}>
         <div className="copy">
           <div className="script">Merry Christmas</div>
@@ -353,7 +564,9 @@ function App() {
               : tree
                 ? tree.name + "的圣诞树"
                 : sync
-                  ? "未找到圣诞树"
+                  ? sync.includes("找不到这棵树")
+                    ? "未找到圣诞树"
+                    : "圣诞树暂时无法显示"
                   : "正在寻找圣诞树…"}
           </h1>
           {!id ? (
@@ -410,7 +623,10 @@ function App() {
           )}
           {sync && (
             <div role="alert">
-              {sync} <a href={home}>返回首页</a>
+              {sync} <a href={home}>返回首页</a>{" "}
+              {sync.includes("连接") || sync.includes("超时") ? (
+                <button onClick={() => void diagnoseNetwork(true)}>检查连接</button>
+              ) : null}
             </div>
           )}
           {open ? (
@@ -542,15 +758,26 @@ function App() {
                 e.preventDefault();
                 const data = Object.fromEntries(new FormData(e.currentTarget));
                 void act(async () => {
-                  const token = Array.from(
-                    crypto.getRandomValues(new Uint8Array(24)),
-                    (n) => n.toString(16).padStart(2, "0"),
-                  ).join("");
-                  const { id } = await api("create", { ...data, theme }, token);
-                  setCode(id + "." + token);
+                  if (!createAttempt.current) {
+                    createAttempt.current = {
+                      requestId: crypto.randomUUID(),
+                      token: Array.from(
+                        crypto.getRandomValues(new Uint8Array(24)),
+                        (n) => n.toString(16).padStart(2, "0"),
+                      ).join(""),
+                    };
+                  }
+                  const attempt = createAttempt.current;
+                  const { id: createdId } = await api(
+                    "create",
+                    { ...data, theme, requestId: attempt.requestId },
+                    attempt.token,
+                  );
+                  createAttempt.current = null;
+                  setCode(createdId + "." + attempt.token);
                   modal("created");
                   try {
-                    localStorage.setItem(prefix + id, token);
+                    localStorage.setItem(prefix + createdId, attempt.token);
                   } catch {
                     warn(
                       "此浏览器未保存身份，请先复制恢复码，到允许本地存储的浏览器恢复。",
@@ -887,6 +1114,7 @@ function App() {
                 <Verify
                   challenge={challenge}
                   load={() => api("captcha", { visitor: visitor() }, null)}
+                  onConnectionIssue={diagnoseNetwork}
                 />
               )}
               <button className="primary" disabled={busy}>

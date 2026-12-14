@@ -6,6 +6,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "node server.mjs",
     "test": "node test.mjs",
+    "test:network": "node network-test.mjs",
     "backup": "node storage.mjs backup",
     "restore": "node storage.mjs restore",
     "init": "node storage.mjs init"

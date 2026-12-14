@@ -17,9 +17,11 @@ type Widget = {
 export function Verify({
   challenge,
   load,
+  onConnectionIssue,
 }: {
   challenge: Challenge;
   load: () => Promise<{ image: string }>;
+  onConnectionIssue: () => void;
 }) {
   const [image, picture] = useState(""),
     [issue, message] = useState(""),
@@ -27,7 +29,8 @@ export function Verify({
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true,
-      handle: string | undefined;
+      handle: string | undefined,
+      timer = 0;
     const w = window as Window & { turnstile?: Widget };
     message("");
     picture("");
@@ -50,7 +53,10 @@ export function Verify({
           action: "send",
           cData: challenge.binding,
           size: "flexible",
-          "error-callback": () => message("验证失败，请刷新验证"),
+          "error-callback": () => {
+            message("Turnstile 验证失败，请刷新验证或检查网络");
+            onConnectionIssue();
+          },
         });
     };
     const script = document.createElement("script");
@@ -58,16 +64,29 @@ export function Verify({
     else {
       script.src =
         "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.onload = render;
-      script.onerror = () => message("验证加载失败，请检查网络");
+      timer = window.setTimeout(() => {
+        if (!live) return;
+        message("Turnstile 验证服务连接超时，请切换到手机移动数据后重试");
+        onConnectionIssue();
+      }, 6000);
+      script.onload = () => {
+        clearTimeout(timer);
+        render();
+      };
+      script.onerror = () => {
+        clearTimeout(timer);
+        message("Turnstile 验证服务连接失败，请切换到手机移动数据后重试");
+        onConnectionIssue();
+      };
       document.head.append(script);
     }
     return () => {
       live = false;
+      clearTimeout(timer);
       if (handle) w.turnstile!.remove(handle);
       script.remove();
     };
-  }, [challenge, again]);
+  }, [challenge, again, onConnectionIssue]);
   return (
     <div>
       {challenge.local ? (

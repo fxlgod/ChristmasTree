@@ -353,15 +353,34 @@ async function api(req, env, ip) {
   }
   if (path === "/api/create") {
     if (!digest) fail(401, "缺少管理凭证");
-    const id = crypto.randomUUID();
-    await query(
-      "INSERT INTO trees VALUES(?,?,?,?,?)",
+    const id = data.requestId ?? crypto.randomUUID();
+    if (
+      typeof id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+    )
+      fail(400, "创建请求编号无效");
+    const name = field(data.name, 16),
+      motto = field(data.motto, 80, true),
+      theme = choice(data.theme, 4);
+    const inserted = await query(
+      "INSERT INTO trees VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING id",
       id,
       digest,
-      field(data.name, 16),
-      field(data.motto, 80, true),
-      choice(data.theme, 4),
-    ).run();
+      name,
+      motto,
+      theme,
+    ).first();
+    if (!inserted) {
+      const sameRequest = await query(
+        "SELECT id FROM trees WHERE id=? AND owner=? AND name=? AND motto=? AND theme=?",
+        id,
+        digest,
+        name,
+        motto,
+        theme,
+      ).first();
+      if (!sameRequest) fail(409, "创建请求已处理但内容不同，请不要重复创建");
+    }
     return { id };
   }
   const id = field(data.id, 36);

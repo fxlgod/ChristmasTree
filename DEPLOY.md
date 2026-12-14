@@ -8,7 +8,10 @@
 - GitHub Pages workflow commit `93f6d77` / run `49300530443` 全绿；Pages 重新发布成功，Worker 源码未变且跳过 Worker 上传。此前 Wrangler 3.90.0 不支持 `--message`，现已固定 Wrangler 4.173.1。Workers Free、Pages Free、D1 Free、Turnstile Free；未开通付款方式或付费升级。
 - 最近一次 D1 只读指标：8 张表、106,496 bytes；24 小时 3,360 个读取查询 / 58 个写入查询，1,985 行读取 / 133 行写入。只读业务计数为 3 棵树、1 封祝福；仅删除本轮隔离树，不清理未知归属记录。Cloudflare Workers Dashboard 曾显示约 3,138/100,000 次当天请求；该仪表盘数字未在本次收尾重新刷新。
 - 本机 `.tools` 中的 `turnstile-secret.tmp` 与 `turnstile-sitekey.tmp` 已由文件资源管理器移至回收站；未读取文件内容。
-- 目前只完成基础连接和小规模隔离 API 验证，不代表全部功能验收。国内网络和手机端后续测试状态见 [ACCEPTANCE.md](ACCEPTANCE.md)。
+- 用户报告正式站已通过关闭代理后的业务测试，手机流量基本正常，但不同 Wi-Fi 网络有明显连接差异。前端增加 6 秒单次请求超时；安全只读请求最多 3 次尝试，写入不自动重放。创建树用稳定 request ID 做同请求幂等；重复祝福沿用 Worker 的冷却与内容去重。
+- 网络异常时，客户端分别探测 GitHub Pages、Pages API 和 Turnstile 脚本并显示耗时与错误；提示可切换手机移动数据。慢请求不会叠加首页轮询，失败时保留表单/编辑器状态。没有改数据库结构或新增付费服务。
+- 已通过 `npm run build`、`npm test`、`npm run test:network`。网络故障注入全部在本地隔离服务执行，不对公网进行压力测试。部署后需核对 Actions 成功及正式 URL 的首页/API。
+- 网络容错的自动化验证使用的是本地故障注入；不同校园/家庭 Wi-Fi 的实际连通性仍须由用户按网络逐一体验，不能据此保证国内每个网络可达。完整功能验收状态见 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
 ## 早期部署流水记录（状态以“当前正式入口”为准）
 

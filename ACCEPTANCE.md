@@ -1,5 +1,11 @@
 # 圣诞不失约 · 本地验收报告
 
+## Wi-Fi 网络容错优化 · 2026-12-14
+
+- 用户报告关闭代理后正式网站已通过其实际业务测试；手机流量基本正常，部分 Wi-Fi 响应快，另一些 Wi-Fi 长时间无法连接。该信息为用户实测反馈；未获得具体 Wi-Fi、设备与逐项清单，不将未明确的项目拆分记为通过。
+- 本轮本机隔离故障注入验证 Pages 静态页、Pages API、Turnstile 三种连接失败能被分别指出，并提供移动数据建议；验证建树请求在服务端已写入但响应丢失后，表单仍保留且再次提交返回同一棵树；重复祝福未产生第二条数据。没有向公网制造故障或进行压力测试。
+- `npm run build`、`npm test`、`npm run test:network` 均通过。发布前的源码状态；公网重新部署和部署后的 API/首页状态待本轮验收。
+
 ## 正式公网入口更新 · 2026-12-14
 
 - 正式地址仍是 <https://fxlgod.github.io/ChristmasTree/>；发布构建的 API URL 已切换到 Pages Functions `https://christmas-tree-network-check-4nx.pages.dev`，其 `/api/*` 经 Service Binding 调用现有 Worker。主页 HTTP 200，bundle 检查确认不含 workers.dev、localhost、127.0.0.1 或 file: 地址。

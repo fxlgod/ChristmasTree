@@ -1,5 +1,12 @@
 # 版本更新
 
+## 2026-12-14 · 网络容错
+
+- Pages API 请求增加 6 秒超时；有限重试仅用于幂等读取，写入请求不自动重放。刷新忙碌锁避免慢网络下轮询重叠。
+- 创建树增加客户端稳定 request ID，并由原有 D1 `trees` 行支持幂等重试，不新增表或迁移；留言仍使用服务端既有冷却和重复内容拦截。
+- 新增 GitHub Pages、Pages API、Turnstile 三项连通性检测、各自耗时与失败说明；网络故障提示切换手机移动数据。表单和装扮状态在请求失败时继续保留。
+- 新增 `npm run test:network`，在隔离本地环境验证网络故障识别、响应丢失后的建树重试和留言去重。构建及既有业务测试通过；本轮发布状态另见 STATE.md。
+
 ## 2026-12-14 · Pages Functions API 切换
 
 - GitHub Pages 的 `VITE_API_URL` 改为 Cloudflare Pages Functions 入口；请求通过 Service Binding 转至既有 Worker，正式网址、Worker、D1 和解锁时间保持不变。
