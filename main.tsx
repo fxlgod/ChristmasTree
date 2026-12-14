@@ -372,7 +372,7 @@ function App() {
     }
   }
   async function refresh() {
-    if (refreshing.current) return;
+    if (refreshing.current) return false;
     refreshing.current = true;
     const v = ++version.current;
     const last = current.current;
@@ -388,24 +388,51 @@ function App() {
         setTree(t);
         flip((p) => Math.min(p, Math.max(0, Math.ceil(t.items.length / 15) - 1)));
       }
+      return true;
     } finally {
       refreshing.current = false;
     }
   }
   useEffect(() => {
-    const poll = () => {
-      if (!document.hidden)
-        refresh().catch((e) => {
-          problem(e.message);
-          if (e instanceof ApiFailure && e.network) void diagnoseNetwork();
-        });
+    const interval = id ? 6000 : 30000;
+    let active = true,
+      inFlight = false,
+      delay = interval,
+      handle = 0;
+    const schedule = () => {
+      if (active) handle = window.setTimeout(() => void poll(), delay);
     };
-    poll();
-    const h = setInterval(poll, id ? 6000 : 30000);
-    document.addEventListener("visibilitychange", poll);
+    const poll = async () => {
+      if (!active || inFlight) return;
+      if (document.hidden) {
+        schedule();
+        return;
+      }
+      inFlight = true;
+      try {
+        if (await refresh()) delay = interval;
+      } catch (e) {
+        if (!(e instanceof Error)) throw e;
+        problem(e.message);
+        if (e instanceof ApiFailure && e.network) void diagnoseNetwork();
+        delay = Math.min(60000, Math.max(interval, delay * 2));
+      } finally {
+        inFlight = false;
+        schedule();
+      }
+    };
+    const visible = () => {
+      if (document.hidden || inFlight) return;
+      clearTimeout(handle);
+      delay = interval;
+      void poll();
+    };
+    void poll();
+    document.addEventListener("visibilitychange", visible);
     return () => {
-      clearInterval(h);
-      document.removeEventListener("visibilitychange", poll);
+      active = false;
+      clearTimeout(handle);
+      document.removeEventListener("visibilitychange", visible);
     };
   }, [diagnoseNetwork]);
   useEffect(() => {

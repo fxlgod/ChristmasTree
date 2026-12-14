@@ -57,6 +57,7 @@ try {
 
   browser = await chromium.launch();
   const page = await browser.newPage();
+  let timeRequests = 0;
   await page.route("**/*", async (route) => {
     const request = route.request();
     const target = new URL(request.url());
@@ -65,6 +66,7 @@ try {
       (target.origin === new URL(base).origin && target.pathname === "/" && request.method() === "HEAD") ||
       target.hostname === "challenges.cloudflare.com"
     ) {
+      if (target.pathname === "/api/time") timeRequests++;
       await route.abort();
       return;
     }
@@ -77,8 +79,25 @@ try {
   await diagnostics.getByText(/Pages API：无法建立连接/).waitFor();
   await diagnostics.getByText(/Turnstile：无法加载验证脚本/).waitFor();
   await diagnostics.getByText(/切换到手机移动数据/).waitFor();
+  assert.equal(timeRequests, 4);
   await page.unrouteAll({ behavior: "wait" });
-  await page.reload();
+  let treeRequests = 0;
+  await page.route("**/api/tree", async (route) => {
+    treeRequests++;
+    await route.abort();
+  });
+  await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+  await page.goto(base + "?tree=" + first.body.id);
+  await page
+    .locator(".network-diagnostics")
+    .getByText(/Pages API：HTTP 200/)
+    .waitFor({ timeout: 10000 });
+  assert(treeRequests >= 3 && treeRequests <= 6);
+  const afterFailure = treeRequests;
+  await page.waitForTimeout(7000);
+  assert.equal(treeRequests, afterFailure);
+  await page.unrouteAll({ behavior: "wait" });
+  await page.goto(base);
   await page.getByRole("button", { name: "创建我的圣诞树" }).waitFor();
   const createAttempts = [];
   await page.route("**/api/create", async (route) => {
@@ -109,6 +128,7 @@ try {
   database.close();
   console.log("PASS: concurrent tree create is idempotent; repeated wish did not duplicate");
   console.log("PASS: GitHub Pages, Pages API, and Turnstile failures are distinguished");
+  console.log("PASS: repeated API failure backs off automatic refresh");
   console.log("PASS: form contents survive lost create response; retry reuses request ID");
 } finally {
   if (browser) await browser.close();
