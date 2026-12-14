@@ -6,6 +6,7 @@
 - 本轮本机隔离故障注入验证 Pages 静态页、Pages API、Turnstile 三种连接失败能被分别指出，并提供移动数据建议；验证建树请求在服务端已写入但响应丢失后，表单仍保留且再次提交返回同一棵树；重复祝福未产生第二条数据。没有向公网制造故障或进行压力测试。
 - `npm run build`、`npm test`、`npm run test:network` 均通过。故障注入在本地隔离服务执行，不是公网压测。
 - 发布 commit `57709eb` 的 GitHub Actions run `49308812756` 全绿（Pages 与 Worker 部署、Worker 活动版本校验均通过）。发布后正式首页、JS bundle 和 Pages `/api/time` 均 HTTP 200；bundle 确认包含网络诊断且无 `workers.dev`、`localhost`、`127.0.0.1`。发布后只读冒烟检查未新建生产数据或修改 D1。
+- 最终退避修订 commit `e68933f` / Actions run `49311181996` 全绿，Pages 更新成功、Worker 按无代码变化规则跳过。最新正式首页、JS bundle、Pages `/api/time` 均 HTTP 200；bundle 含诊断/移动数据提示且未含 `workers.dev`、`localhost` 或 `127.0.0.1`。每个 Wi-Fi 网络的实际稳定性仍需现场体验，本地故障注入不能代替真实校园网络测试。
 
 ## 正式公网入口更新 · 2026-12-14
 

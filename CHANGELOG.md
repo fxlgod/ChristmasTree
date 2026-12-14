@@ -7,6 +7,7 @@
 - 新增 GitHub Pages、Pages API、Turnstile 三项连通性检测、各自耗时与失败说明；网络故障提示切换手机移动数据。表单和装扮状态在请求失败时继续保留。
 - 新增 `npm run test:network`，在隔离本地环境验证网络故障识别、响应丢失后的建树重试和留言去重。构建及既有业务测试通过；本轮发布状态另见 STATE.md。
 - commit `57709eb` / Actions run `49308812756` 已成功发布 Pages 与 Worker。公网首页、前端 bundle、Pages API `/api/time` 检查均通过；没有触碰生产 D1 数据。
+- commit `e68933f` / Actions run `49311181996` 部署轮询退避修订；Pages 发布成功，Worker 因无源码变化而跳过。最新公网首页、JS bundle 与 Pages API 均 HTTP 200。
 
 ## 2026-12-14 · Pages Functions API 切换
 
