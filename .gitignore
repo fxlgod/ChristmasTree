@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.cache/
+data/
+.env*
+.wrangler/
+*.sqlite*
+*.log
+wrangler.toml
+output/
+*.zip
+backup-predeploy-*/
+.tools/

@@ -1,0 +1,12 @@
+name = "christmas-eve"
+main = "worker.mjs"
+compatibility_date = "2025-09-01"
+workers_dev = true
+[vars]
+# Add TURNSTILE_SECRET using Worker secret storage only.
+# TURNSTILE_SITE_KEY = "public site key for your Pages hostname"
+SITE = "https://YOUR-ACCOUNT.github.io"
+[[d1_databases]]
+binding = "DB"
+database_name = "christmas-eve"
+database_id = "REPLACE-WITH-NEW-DATABASE-ID"
